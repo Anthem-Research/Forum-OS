@@ -10,8 +10,8 @@
     "id": "growth",
     "title": "Growth",
     "model": "growth",
-    "hint": "Watch the pond fill.",
-    "idea": "When the number doubles again and again, it grows faster and faster. This is exponential growth."
+    "hint": "Watch a population multiply.",
+    "idea": "Each generation multiplies the population by a fixed factor. Growth accelerates until the model reaches its chosen limit."
   },
   {
     "id": "flow",
@@ -31,7 +31,7 @@
     "id": "branching",
     "title": "Branching",
     "model": "branchArt",
-    "hint": "Change the angle. Grow a new form.",
+    "hint": "Change the rules of a growing form.",
     "idea": "Repeating a branching rule produces complex shapes. Similar patterns occur in trees, blood vessels and river networks."
   },
   {
@@ -115,15 +115,15 @@
     "id": "networks",
     "title": "Networks",
     "model": "network",
-    "hint": "Tap a road to close or open it.",
-    "idea": "A network is made of things and their connections. Extra roads give us other ways to get there."
+    "hint": "Tap a node or break a connection.",
+    "idea": "A network is a set of connected nodes. Changing connection distance or removing an edge can change which nodes can reach one another."
   },
   {
     "id": "scarcity",
     "title": "Scarcity",
     "model": "resources",
-    "hint": "Share six blocks between the three projects.",
-    "idea": "There are only six blocks. Using one here means you cannot use it somewhere else."
+    "hint": "Choose a source, then move resources between groups.",
+    "idea": "The total number of resources is fixed. Moving a resource to one group means another group loses it."
   },
   {
     "id": "tradeoffs",
@@ -136,14 +136,14 @@
     "id": "spread",
     "title": "Spread",
     "model": "spread",
-    "hint": "Touch a dot. Watch the change spread.",
-    "idea": "A small change can spread through a connected group, one neighbour at a time."
+    "hint": "Touch the field to start a new spreading wave.",
+    "idea": "A change spreads between adjacent points. The probability of spreading and recovery changes the shape of the wave."
   },
   {
     "id": "patterns",
     "title": "Patterns",
     "model": "life",
-    "hint": "Watch what happens to the little squares.",
-    "idea": "Simple rules can create surprising patterns. In this model, each square changes according to its neighbours."
+    "hint": "Tap to add a moving pattern.",
+    "idea": "Conway's Game of Life uses rules based on neighbouring cells. Some patterns move, repeat or disappear."
   }
 ]
