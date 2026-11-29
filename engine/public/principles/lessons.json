@@ -14,6 +14,48 @@
     "idea": "When the number doubles again and again, it grows faster and faster. This is exponential growth."
   },
   {
+    "id": "flow",
+    "title": "Flow",
+    "model": "flowArt",
+    "hint": "Move your finger through the field.",
+    "idea": "A flow field gives every location a direction. Particles moving through it reveal the invisible structure."
+  },
+  {
+    "id": "waves",
+    "title": "Waves",
+    "model": "waveArt",
+    "hint": "Touch the surface to make ripples.",
+    "idea": "Waves carry disturbances through space. When waves meet, their effects add together, sometimes making a bigger wave and sometimes cancelling."
+  },
+  {
+    "id": "branching",
+    "title": "Branching",
+    "model": "branchArt",
+    "hint": "Change the angle. Grow a new form.",
+    "idea": "Repeating a branching rule produces complex shapes. Similar patterns occur in trees, blood vessels and river networks."
+  },
+  {
+    "id": "symmetry",
+    "title": "Symmetry",
+    "model": "symmetryArt",
+    "hint": "Draw with your finger.",
+    "idea": "A pattern has rotational symmetry when it looks the same after turning through certain angles. Repeating one mark can create a whole design."
+  },
+  {
+    "id": "orbit",
+    "title": "Gravity",
+    "model": "orbitArt",
+    "hint": "Drag the centre of attraction.",
+    "idea": "Gravity attracts masses. An orbit happens when an object falls toward another while moving sideways fast enough to keep missing it. This model fixes the central mass."
+  },
+  {
+    "id": "chaos",
+    "title": "Chaos",
+    "model": "chaosArt",
+    "hint": "Move one starting point.",
+    "idea": "Some systems follow exact rules but tiny differences at the start can grow into very different results. This model shows the Lorenz system, a mathematical example of chaos."
+  },
+  {
     "id": "trails",
     "title": "Trails",
     "model": "trails",
