@@ -1,0 +1,26 @@
+{
+  "id": "/Forum-OS/music/",
+  "name": "Music",
+  "short_name": "Music",
+  "description": "PARC music maker",
+  "start_url": "/Forum-OS/music/index.html",
+  "scope": "/Forum-OS/music/",
+  "display": "standalone",
+  "theme_color": "#ffffff",
+  "background_color": "#ffffff",
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/Forum-OS/music/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Forum-OS/music/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
