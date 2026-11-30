@@ -1,0 +1,25 @@
+{
+  "id": "/Forum-OS/atman/",
+  "name": "Atman",
+  "short_name": "Atman",
+  "description": "PARC adventure",
+  "start_url": "/Forum-OS/atman/index.html",
+  "scope": "/Forum-OS/atman/",
+  "display": "standalone",
+  "background_color": "#f7f7f2",
+  "theme_color": "#f7f7f2",
+  "icons": [
+    {
+      "src": "/Forum-OS/atman/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/Forum-OS/atman/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
