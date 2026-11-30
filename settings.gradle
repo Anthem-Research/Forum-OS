@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "ForumOS"
 include(":app")
-
+include(":launcher")

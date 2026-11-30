@@ -19,9 +19,14 @@ jobs:
           java-version: "17"
       - uses: gradle/actions/setup-gradle@v4
       - name: Build, lint and test
-        run: bash gradlew --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest
+        run: bash gradlew --no-daemon :app:assembleDebug :app:lintDebug :app:testDebugUnitTest :launcher:assembleDebug :launcher:lintDebug :launcher:testDebugUnitTest
       - uses: actions/upload-artifact@v4
         with:
           name: forum-os-debug
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: parc-launcher-debug
+          path: launcher/build/outputs/apk/debug/launcher-debug.apk
           if-no-files-found: error
