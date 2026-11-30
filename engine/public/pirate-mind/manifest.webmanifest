@@ -4,7 +4,7 @@
   "short_name": "Pirate Mind",
   "start_url": "/Forum-OS/pirate-mind/index.html",
   "scope": "/Forum-OS/pirate-mind/",
-  "display": "standalone",
+  "display": "fullscreen",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
   "icons": [
@@ -20,5 +20,9 @@
       "type": "image/png",
       "purpose": "any"
     }
+  ],
+  "display_override": [
+    "fullscreen",
+    "standalone"
   ]
 }
