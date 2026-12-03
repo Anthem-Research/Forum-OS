@@ -1,1 +1,18 @@
-(()=>{"use strict";const button=document.getElementById("install"),status=document.getElementById("installStatus");let prompt=null;const standalone=()=>(matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches)||navigator.standalone===true;function hide(){button.hidden=true;status.hidden=true}function message(t){status.textContent=t;status.hidden=false}if(standalone()){hide();return}button.hidden=false;window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();prompt=e;status.hidden=true});window.addEventListener("appinstalled",()=>{prompt=null;hide()});button.addEventListener("click",async()=>{try{if(prompt){const p=prompt;prompt=null;await p.prompt();const r=await p.userChoice;if(r.outcome==="accepted")hide();else message("Installation cancelled. Reopen the page to try again.");return}message("Open in Chrome with Samsung One UI Home active and reload. If Home World is already installed, open it from the launcher.")}catch{message("Installation could not be completed. Reopen the page and try again.")}})})();
+(()=>{"use strict";
+// Register independently of gameplay and artwork loading.
+if("serviceWorker" in navigator)navigator.serviceWorker.register("./sw.js",{scope:"./",updateViaCache:"none"}).catch(e=>console.error("Mind Atlas service worker",e));
+const button=document.getElementById("install"),status=document.getElementById("installStatus");
+let prompt=null;
+const installed=()=>matchMedia("(display-mode: standalone)").matches||matchMedia("(display-mode: fullscreen)").matches||navigator.standalone===true;
+function hide(){button.hidden=true;status.hidden=true}
+function show(t){status.textContent=t;status.hidden=false}
+hide();
+window.addEventListener("beforeinstallprompt",e=>{
+ // Do not suppress Chrome's own install promotion. The in-game button is
+ // only exposed when the browser actually provides an install event.
+ if(installed())return;
+ prompt=e;button.hidden=false;status.hidden=true;
+});
+window.addEventListener("appinstalled",()=>{prompt=null;hide()});
+button.addEventListener("click",async()=>{if(!prompt)return;const p=prompt;prompt=null;button.hidden=true;try{await p.prompt();const result=await p.userChoice;if(result.outcome==="accepted")hide();else show("Use Chrome's Add to Home screen / Install app menu to try again.")}catch{show("Use Chrome's browser menu to install Mind Atlas.")}});
+})();

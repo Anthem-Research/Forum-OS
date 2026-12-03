@@ -4,11 +4,7 @@
   "short_name": "Mind Atlas",
   "start_url": "/Forum-OS/home-world/index.html",
   "scope": "/Forum-OS/home-world/",
-  "display": "fullscreen",
-  "display_override": [
-    "fullscreen",
-    "standalone"
-  ],
+  "display": "standalone",
   "background_color": "#91bb73",
   "theme_color": "#233c44",
   "icons": [
@@ -24,5 +20,7 @@
       "type": "image/png",
       "purpose": "any"
     }
-  ]
+  ],
+  "prefer_related_applications": false,
+  "description": "Explore Mind Atlas, discover Kami and build habitats."
 }
