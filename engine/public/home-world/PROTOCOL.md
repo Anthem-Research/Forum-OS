@@ -2,6 +2,8 @@
 
 Mind Atlas extends Home World into a persistent PARC adventure and construction environment. The only directly controlled player character is the child. Autonomous agents use separate, inspectable decision rules.
 
+Kami is the in-game name for the autonomous agents defined in this protocol. The singular and plural are both Kami. Technical identifiers and saved data remain unchanged.
+
 ## Portable model
 
 The simulation engine (atlas-sim.js) has no DOM dependency. It accepts plain JSON and exposes agent(), world(), begin(), tick(), run(), paint(), packet(), decode(). A packet contains protocol "mind-atlas", version 1, agents[] and worlds[].

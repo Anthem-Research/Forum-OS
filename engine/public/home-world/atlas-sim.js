@@ -10,7 +10,7 @@ tern:{name:"Tern",description:"An amphibious navigator. Moves through water.",co
 mycel:{name:"Mycel",description:"A forest specialist with broad perception.",color:"#85b96a",capacity:4,energy:145,sight:4,water:false,heat:false,fly:false},
 ember:{name:"Ember",description:"A heat-resistant explorer.",color:"#e18358",capacity:4,energy:145,sight:3,water:false,heat:true,fly:false}
 };
-const MODULES={memory:{name:"Memory",cost:1,description:"Remember observed tiles; plan routes."},sensor:{name:"Long sight",cost:1,description:"See two tiles further."},battery:{name:"Battery",cost:1,description:"Carry 45 more energy."},heat:{name:"Heat shell",cost:2,description:"Cross hot lava tiles."},solar:{name:"Solar cell",cost:1,description:"Recover energy at charge tiles."},radio:{name:"Radio",cost:1,description:"Share mapped tiles with other radio agents."}};
+const MODULES={memory:{name:"Memory",cost:1,description:"Remember observed tiles; plan routes."},sensor:{name:"Long sight",cost:1,description:"See two tiles further."},battery:{name:"Battery",cost:1,description:"Carry 45 more energy."},heat:{name:"Heat shell",cost:2,description:"Cross hot lava tiles."},solar:{name:"Solar cell",cost:1,description:"Recover energy at charge tiles."},radio:{name:"Radio",cost:1,description:"Share mapped tiles with other Kami with radios."}};
 const POLICIES=["gather","scout"];
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const xy=i=>[i%W,Math.floor(i/W)];
@@ -38,7 +38,7 @@ function makeTrial(id){let w=world({id,name:"",goal:3});const put=(x,y,t)=>w.til
  else {w.name="04 / Night network";w.weather="night";w.goal=4;rect(4,0,4,6,T.rock);rect(9,3,9,9,T.rock);rect(5,1,8,5,T.forest);[[2,2],[6,7],[12,1],[14,8],[7,2]].forEach(([x,y])=>put(x,y,T.resource));put(3,7,T.solar);put(11,2,T.solar)}
  return world(w)
 }
-const TRIALS=[{id:"meadow",description:"Find three crystals and carry them to the station. Rocks block the direct route.",reward:"solar"},{id:"lagoon",description:"Cross the lagoon and deliver three crystals. Find Tern at the coast.",reward:"radio"},{id:"caldera",description:"Deliver three crystals across a hot volcanic barrier. Find Ember on the island.",reward:"heat"},{id:"network",description:"Four crystals at night. Two cooperating agents can share what they see.",reward:"network"}];
+const TRIALS=[{id:"meadow",description:"Find three crystals and carry them to the station. Rocks block the direct route.",reward:"solar"},{id:"lagoon",description:"Cross the lagoon and deliver three crystals. Find Tern at the coast.",reward:"radio"},{id:"caldera",description:"Deliver three crystals across a hot volcanic barrier. Find Ember on the island.",reward:"heat"},{id:"network",description:"Four crystals at night. Two cooperating Kami can share what they see.",reward:"network"}];
 const has=(a,m)=>a.design.modules.includes(m);
 function pass(a,t){const b=BODIES[a.design.body];return t!==T.rock&&(t!==T.water||b.water||b.fly)&&(t!==T.lava||b.heat||has(a,"heat")||b.fly)}
 function moveCost(a,t,weather){return 1+(t===T.forest&&a.design.body!=="mycel"?1:0)+(t===T.water?1:0)+(t===T.lava?2:0)+(weather==="rain"&&t===T.sand?1:0)}
