@@ -1,7 +1,7 @@
 {
   "id": "/Forum-OS/home-world/",
-  "name": "Home World",
-  "short_name": "Home World",
+  "name": "Mind Atlas",
+  "short_name": "Mind Atlas",
   "start_url": "/Forum-OS/home-world/index.html",
   "scope": "/Forum-OS/home-world/",
   "display": "fullscreen",
