@@ -19,3 +19,7 @@ The four fixed trials are not editable; copying them creates a separate sandbox.
 Version 1 is a deliberately small, discrete navigation and resource-collection model. It does not simulate consciousness, biological evolution, physics at engineering fidelity, physical deployment, live multiplayer or arbitrary user-authored executable rules. Future versions can add explicit observation/action adapters, richer models, reproducible seeds, external hardware interfaces and collaborative scenarios. Untrusted imported JSON is normalized; it cannot execute code.
 
 The existing home-world URL, PWA identity, local adventures and saved state remain compatible.
+
+
+## Adventure integration (v5)
+The detached studio is no longer loaded. The same native adventure map contains wild Kami encounters, a rival, nursery and four expedition areas accessed from Kami Grove. Existing protocol v1 designs and habitats are migrated without discarding them. A habitat is a walkable scene; editing terrain changes its serialized model and its collision rules immediately. Trial runs display autonomous movement in that same map. Turn-based duels track XP, levels, elemental moves, charge and coins; these are game mechanics, not a scientific model of intelligence. The separate headless simulation continues to implement the protocol for expeditions.
