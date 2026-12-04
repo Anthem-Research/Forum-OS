@@ -52,3 +52,5 @@
 .kami-xp{display:block;width:80%;height:5px;background:#c4cbbb;border-radius:3px;overflow:hidden;margin:4px auto}.kami-xp i{display:block;height:100%;background:#80a477;border-radius:3px}
 #panel.kami-battle #body .choice{min-height:53px;font-size:16px;box-shadow:0 2px 0 #596f5640}#panel.kami-battle #body .choice:first-of-type{background:#e2eacb;border-color:#68845f}#panel.kami-battle #body p{font-size:15px;line-height:1.45;min-height:3em}#panel.kami-battle #activity{border-radius:5px}
 @media(max-height:480px) and (orientation:landscape){#panel.kami-battle #body .choice{min-height:38px;font-size:13px}#panel.kami-battle #body p{min-height:2em;font-size:12px}.kami-collection{grid-template-columns:repeat(4,minmax(0,1fr))}.kami-card canvas{width:80px;height:64px}.kami-card{min-height:120px;padding:7px}}
+
+#fly{background:#e9dba6;color:#40554b}#runGlyph{line-height:1}#status{font-variant-numeric:tabular-nums}nav{flex-wrap:wrap}#runLabel{white-space:nowrap}

@@ -27,3 +27,7 @@ The detached studio is no longer loaded. The same native adventure map contains 
 
 ## v6 everyday exploration
 Wild Kami roam in 16 encounter sites across existing maps. Befriending a kind adds it to the party once; subsequent encounters give experience. Friendly duels use two choices, an elemental move and Guard, with telegraphed strong attacks. Ten local environmental tasks use the appropriate companion to fetch, grow, light or warm an object, with persistent state changes, experience and coin rewards. The collection selects a companion directly. Existing habitat simulation and saved designs are preserved; advanced trials are optional.
+
+
+## v7 family adventures
+The legacy apple-tree interaction is replaced by a repeatable harvest cycle driven by Rainy → dry weather transitions. Apples are separate from legacy food, sell for 2 coins, and fuel magic flight and family flights. Physical destinations include BI Hotel, Magic shop, Cinema, Witch Island and an explorable cruise ship. Car travel is a parent-driven route with the child as passenger. New state fields are additive; old quest, Kami and habitat records remain intact. Fantasy wildlife includes amphibious walking sharks and kind witches; these are game fiction.
