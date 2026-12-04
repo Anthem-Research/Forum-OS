@@ -1,7 +1,7 @@
 /* Regional geography, travel and discoveries. */
 (function(root){"use strict";
 const zones={
-town:{name:"Plettenberg Bay",entry:[-7.4,0]},home:{name:"Home",entry:[0,2.7]},
+town:{name:"Plettenberg Bay",entry:[-7.4,0]},home:{name:"Home",entry:[0,2.7]},creation:{name:"Creation island",entry:[.5,8.5],sites:[["creation-return","Town ferry",.5,8.5,.6,"Travel"]]},
 forest:{name:"Forest reserve",entry:[0,8.5],land:[[0,0,27,21]],blocks:[[-8,-5,3,3],[5,-6.4,3,2.5]],sites:[
 ["return-town","Town trail",0,9,.6,"Travel"],["ranger","Ranger",-3.6,5.6,1.5,"Talk"],["branch","Fallen branch",-5,1.2,.5,"Collect"],["spring","Forest spring",6,3.7,.6,"Explore"],["grove","Ancient grove",-8,-3,2.4,"Explore"],["lookout","Lookout",5,-4.5,2.7,"Climb"],["bridge","Footbridge",0,-.1,.6,"Repair"],["rune","Hidden ruin",0,-7.5,1.4,"Explore"]]},
 lagoon:{name:"Keurbooms lagoon",entry:[-10.5,7.4],land:[[-10,0,7,21],[9,0,8,21],[0,-6.9,4.4,3.8],[0,5.7,4.4,3.8]],blocks:[],sites:[
