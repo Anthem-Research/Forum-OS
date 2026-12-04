@@ -23,3 +23,7 @@ The existing home-world URL, PWA identity, local adventures and saved state rema
 
 ## Adventure integration (v5)
 The detached studio is no longer loaded. The same native adventure map contains wild Kami encounters, a rival, nursery and four expedition areas accessed from Kami Grove. Existing protocol v1 designs and habitats are migrated without discarding them. A habitat is a walkable scene; editing terrain changes its serialized model and its collision rules immediately. Trial runs display autonomous movement in that same map. Turn-based duels track XP, levels, elemental moves, charge and coins; these are game mechanics, not a scientific model of intelligence. The separate headless simulation continues to implement the protocol for expeditions.
+
+
+## v6 everyday exploration
+Wild Kami roam in 16 encounter sites across existing maps. Befriending a kind adds it to the party once; subsequent encounters give experience. Friendly duels use two choices, an elemental move and Guard, with telegraphed strong attacks. Ten local environmental tasks use the appropriate companion to fetch, grow, light or warm an object, with persistent state changes, experience and coin rewards. The collection selects a companion directly. Existing habitat simulation and saved designs are preserved; advanced trials are optional.
