@@ -1,0 +1,5 @@
+# Kami: autonomous local agents
+
+References: Creatures (https://pubmed.ncbi.nlm.nih.gov/10421678/), Rain World (https://www.gamedeveloper.com/design/crafting-the-complex-chaotic-ecosystem-of-i-rain-world-i-), The Last Guardian (https://www.bunka.go.jp/j-mediaarts-festival/en/award/single/the-last-guardian/index-2.html), Digimon World (https://en.bandainamcoent.eu/digimon/news/digimon-con-digimon-games-ultimate-information-and-qa-session).
+
+Three types, preferences, utility-ranked tasks, collision-aware navigation, energy, bond, skills, memory, experience-dependent forms. One active agent simulated; others remain at town sites. Eight shared unique discoveries; repeatable apple and garden assistance, one-time skill credit. No offline decay. Evolution is player-selected from earned options. Local utility AI, not neural networks or genetic evolution. Next: simultaneous agents, habitat building and cooperation.
