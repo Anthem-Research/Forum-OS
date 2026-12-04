@@ -1,0 +1,3 @@
+# Mind Atlas: low-poly vertical slice
+
+Standalone WebGL 1 prototype inside the existing game. Angled orthographic camera, flat-shaded procedural geometry, continuous terrain, warm coastal palette. Static mesh batching, dynamic actors and no external assets or CDN. Playable home interior, pool, Mom, apple trees, garden, market, bicycle, Kami companion and beach; tap-to-move and joystick. Separate local save; existing game remains unchanged except a 3D navigation link and cache revision. Mock runtime checks cover rendering geometry, projection, navigation and interactions. Actual tablet playtest and full game migration remain outstanding.

@@ -57,3 +57,5 @@
 
 /* v8: compact navigation and visible button state. */
 #run[aria-pressed="true"]{outline:2px solid #f7e7a6;outline-offset:2px}nav button{touch-action:manipulation}#journal{white-space:nowrap}#panel #body .choice:focus-visible,#labels button:focus-visible{outline:3px solid #af803e;outline-offset:2px}@media(max-width:599px){nav button{min-width:0;padding:6px 8px;font-size:11px}}
+
+.poly-link{display:inline-grid;place-items:center;text-decoration:none;font:inherit;font-weight:700;color:#385c55;background:#e6ecd0;border:1px solid #78927b;border-radius:5px;padding:7px 10px;min-height:38px;touch-action:manipulation}
