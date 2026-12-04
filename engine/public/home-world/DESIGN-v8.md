@@ -1,0 +1,7 @@
+# Mind Atlas v8 — systemic play and navigation
+
+Design references: Nintendo's Breath of the Wild GDC talk (https://www.gdcvault.com/play/1024562/), Koichi Hayashida's Super Mario 3D Land talk (https://www.gdcvault.com/play/1015833/), Adam Robinson-Yu's A Short Hike postmortem (https://gdcvault.com/play/1028679/), and Hunicke, LeBlanc and Zubek's MDA framework (https://aaai.org/papers/ws04-04-001-mda-a-formal-approach-to-game-design-and-research/).
+
+The goal is a small, coherent world, not a checklist of unrelated activities. Walk or tap to navigate, then use the contextual action. The apple economy links growing, weather, trade, equipment and travel. Players can pursue an adventure, collect discoveries or freely explore. Kami remain visible in the world and have two readable duel choices with advance notice. Repeat duels remain available without repeat coin payouts. No daily streaks, timed purchase pressure or external services.
+
+Changes: reachable path search, compact path waypoints and route indicator, interactive map with grouped destinations, persistent mission tracking, discovery album and equipment view, repeatable gardening with rain and apples, trade option retaining three apples, readable duel intent and practice reward tuning, input cleanup when opening a panel, PWA cache revision. Existing save key, existing locations, artwork and mechanics retained. Remaining validation: real tablet playtest, full accessibility and frame-time profiling, art direction pass and richer systemic animal/vehicle behavior.
