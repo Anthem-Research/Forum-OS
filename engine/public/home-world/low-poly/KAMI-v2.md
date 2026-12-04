@@ -1,0 +1,3 @@
+# Kami v2: shared ecology
+
+Three independent joined agents maintain locations, energy, skills, memories and task preferences. Reservations prevent duplicate active tasks; team surveys have three distinct destinations and a single completion reward. Six freely configurable habitat plots teach different skills and grow resources. Rain cycles water plants and replenish apples. Agent location and habitat state are saved. Offscreen town activity continues while the player is home, but not when the game is closed. Utility learning reinforces successful task categories; evolution remains player-selected. Tests exercise actual runtime with mocked WebGL and DOM, not physical tablet rendering. No external dependencies.
