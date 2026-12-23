@@ -67,5 +67,15 @@ m.orb(x,y+.52*s+bob,z,.205*s,.39*s,skin,10);for(let k of [-1,1]){let [xx,zz]=off
 let [mx,mz]=off(0,.198*s);m.box(mx,y+.64*s+bob,mz,.13*s,.027*s,.018*s,[.65,.26,.23],ang);
 if(king){m.cone(x,y+.81*s+bob,z,.235*s,.105*s,.245*s,[.89,.65,.22],12,ang);for(let i=0;i<4;i++){let t=ang+i*Math.PI/2,xx=x+Math.sin(t)*.18*s,zz=z+Math.cos(t)*.18*s;m.cone(xx,y+.88*s+bob,zz,.083*s,.23*s,0,[.82,.32,.16],4,t);m.orb(xx,y+1.09*s+bob,zz,.042*s,.084*s,[.68,.29,.54],7);}let [xx,zz]=off(0,.24*s);m.box(xx,y+.83*s+bob,zz,.085*s,.06*s,.017*s,[.23,.44,.68],ang);}else m.cone(x,y+.82*s+bob,z,.22*s,.095*s,.13*s,[.48,.36,.25],10,ang);}
 vessels(m,life,h);return m.out();}
-root.IslandArt={scenery,people};
+// Expedition objects are formed from the same low-poly geometry vocabulary.
+function fieldSites(sites,h,notes=[]){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);
+  if(s.kind==="basalt"){for(let i=0;i<8;i++){let a=i*2.4,r=.38+(i%3)*.22,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)<1)continue;m.cone(xx,yy,zz,.22+(i%3)*.04,.57+(i%4)*.25,.20,[.40+(i%3)*.025,.39,.36],6,.2);}}
+  else if(s.kind==="crater"){for(let i=0;i<7;i++){let a=i*Math.PI*2/7,xx=x+Math.cos(a)*.55,zz=z+Math.sin(a)*.55,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)>=1)m.orb(xx,yy,zz,.24,.35,stone,6);}}
+  else if(s.kind==="pool"){m.cone(x,y+.016,z,.73,.09,.69,[.69,.67,.54],12);m.cone(x,y+.108,z,.55,.018,.55,[.27,.55,.57],14);for(let i=0;i<5;i++){let a=i*1.256;m.orb(x+Math.sin(a)*.64,y+.07,z+Math.cos(a)*.64,.15,.21,stone,6);}}
+  else{let broad=s.kind==="grove";for(let i=0;i<(broad?3:1);i++){let xx=x+(i-1)*.46*(broad?1:0),zz=z+(i%2)*.38,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)<1)continue;m.cone(xx,yy,zz,.085,.83,.036,wood,7);for(let j=0;j<3;j++)m.orb(xx+(broad?.03:.22)*j,yy+.52+j*.26,zz-(broad?.02:.1)*j,.39-j*.065,.39,[.38+j*.045,.52+j*.025,.33],9);}}
+  // A survey post identifies a real landmark; green flag indicates a recorded observation.
+  let px=x+.65,pz=z+.43,py=T.height(T.sample(h,px,pz));if(T.sample(h,px,pz)<1){px=x;pz=z;py=y;}
+  m.box(px,py,pz,.06,.93,.06,wood);m.tri([px,py+.93,pz],[px,py+.59,pz],[px+.43,py+.80,pz],done?[.44,.63,.43]:cream);
+ }return m.out();}
+root.IslandArt={scenery,people,fieldSites};
 })(globalThis);

@@ -8,7 +8,7 @@ const SHELTER_SPACING=2.1, RESOURCE_CLEARANCE=1.3, TREE_CLEARANCE=.9;
 const point=i=>({x:(i%N)*S-M,z:Math.floor(i/N)*S-M});
 const index=(x,z)=>clamp(Math.round((z+M)/S),0,N-1)*N+clamp(Math.round((x+M)/S),0,N-1);
 const id=(kind,i)=>kind+"-"+i;
-function create(bridge,saved){
+function create(bridge,saved,options={}){
 let works=null,h=bridge.heights(),grid=new Uint8Array(N*N),revision=0,clock=0,serial=0,agents=[],nodes=[],houses=[],events=[],player=null,selected=null,paused=false,acc=0,changed=true;
 function mark(){changed=true;}
 function event(t){events.unshift(t);events=events.slice(0,8);mark();}
@@ -23,10 +23,10 @@ let parent=new Int32Array(grid.length);parent.fill(-2);let q=new Int32Array(grid
 if(found<0)return null;let path=[],t=targetMap.get(found);for(let k=found;k!==-1;k=parent[k])path.push(point(k));path.reverse();if(path.length&&dist(a,path[0])<.18)path.shift();if(!path.length||dist(path[path.length-1],t)>.05)path.push({x:t.x,z:t.z});return {path,target:t};}
 function makeAgent(name,p,i){return {id:id("person",i),name,x:p.x,z:p.z,y:T.height(T.sample(h,p.x,p.z)),food:82+i%3*4,water:79+i%4*4,wood:0,home:null,path:[],goal:null,action:"Exploring",think:i*.27,heading:0,moving:false,step:0,rev:revision};}
 function node(kind,p){let n={id:id(kind,++serial),kind,x:p.x,z:p.z,stock:kind==="spring"?100:12};nodes.push(n);mark();return n;}
-function spawn(){refresh();let center=closest(0,5,p=>flat(p.x,p.z,.75))||closest(0,0,()=>true)||{x:0,z:0};player=makeAgent("Explorer",center,0);player.id="player";for(let i=0;i<5;i++){let p=closest(center.x+Math.sin(i*2.4)*2.5,center.z+Math.cos(i*2.4)*2.5,p=>flat(p.x,p.z,.3))||center;agents.push(makeAgent(names[i],p,i+1));}
+function spawn(){refresh();if(options.expedition){let p=options.landing&&dry(options.landing.x,options.landing.z)?options.landing:closest(0,7,()=>true)||{x:0,z:0};player=makeAgent("Explorer",p,0);player.id="player";event("Explore the island and record field observations.");return;}let center=closest(0,5,p=>flat(p.x,p.z,.75))||closest(0,0,()=>true)||{x:0,z:0};player=makeAgent("Explorer",center,0);player.id="player";for(let i=0;i<5;i++){let p=closest(center.x+Math.sin(i*2.4)*2.5,center.z+Math.cos(i*2.4)*2.5,p=>flat(p.x,p.z,.3))||center;agents.push(makeAgent(names[i],p,i+1));}
 let spring=closest(center.x-3,center.z+1,p=>flat(p.x,p.z,.4));if(spring)node("spring",spring);for(let i=0;i<3;i++){let p=closest(center.x+Math.sin(i*2.3+1)*4,center.z+Math.cos(i*2.3+1)*4,p=>flat(p.x,p.z,.4)&&nodes.every(n=>dist(n,p)>1.4));if(p)node("berries",p);}event("Five settlers have arrived. They will find food, water and build shelters.");}
 function validPoint(p){return p&&Number.isFinite(p.x)&&Number.isFinite(p.z)&&Math.abs(p.x)<=M&&Math.abs(p.z)<=M;}
-function restore(s){if(!s||!validPoint(s.player)||!Array.isArray(s.agents)||s.agents.length!==5||!s.agents.every(validPoint)||!Array.isArray(s.nodes)||!Array.isArray(s.houses))return false;
+function restore(s){if(!s||!validPoint(s.player)||!Array.isArray(s.agents)||s.agents.length!==(options.expedition?0:5)||!s.agents.every(validPoint)||!Array.isArray(s.nodes)||!Array.isArray(s.houses))return false;
 serial=Number.isFinite(s.serial)?Math.max(0,s.serial):0;clock=Number.isFinite(s.clock)?Math.max(0,s.clock):0;function agent(p,i){let a=makeAgent(i?names[i-1]:"Explorer",p,i);a.id=i?id("person",i):"player";a.food=clamp(Number.isFinite(p.food)?p.food:80,0,100);a.water=clamp(Number.isFinite(p.water)?p.water:80,0,100);a.wood=clamp(Number.isFinite(p.wood)?p.wood:0,0,8);a.home=typeof p.home==="string"?p.home:null;return a;}
 player=agent(s.player,0);agents=s.agents.map((a,i)=>agent(a,i+1));nodes=s.nodes.filter(n=>validPoint(n)&&["spring","berries"].includes(n.kind)&&typeof n.id==="string").slice(0,100).map(n=>({...n,stock:clamp(Number.isFinite(n.stock)?n.stock:12,0,n.kind==="spring"?100:12)}));houses=s.houses.filter(n=>validPoint(n)&&typeof n.id==="string").slice(0,30);events=Array.isArray(s.events)?s.events.filter(x=>typeof x==="string").slice(0,8):[];refresh();for(let a of [player,...agents])safe(a);return true;}
 if(!restore(saved))spawn();

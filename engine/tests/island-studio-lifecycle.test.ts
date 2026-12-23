@@ -7,7 +7,7 @@ const key = "parc.mindatlas.studio.terrain.v1";
 
 type TestEvent = { type: string; preventDefault(): void; [key: string]: unknown };
 type LifeBridge = { heights(): Float32Array };
-type Life = { refresh(): void; agents: { food: number; wood: number }[] };
+type Life = { player:{x:number;z:number}; refresh(): void; agents: { food: number; wood: number }[] };
 
 class Events {
   handlers = new Map<string, ((event: TestEvent) => void)[]>();
@@ -32,6 +32,7 @@ function launch(storage = new Map<string, string>(), query = "") {
     width = 800; height = 700; clientWidth = 800; clientHeight = 700;
     style = {}; textContent = ""; hidden = true; disabled = false; value = "";
     children: Element[] = [];
+    onclick?: () => void;
     replaceChildren() { this.children = []; }
     append(...children: Element[]) { this.children.push(...children); }
     attrs = new Map<string, string>();
@@ -68,15 +69,15 @@ function launch(storage = new Map<string, string>(), query = "") {
   });
   const script = (name: string) => runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
   for (const name of ["botany.js", "species.js", "world-design.js", "drawing-analysis.js"]) script("design-engine/" + name);
-  for (const name of ["terrain.js", "works.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
+  for (const name of ["terrain.js", "expeditions.js", "works.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
 
   // Observe actual terrain and settlers through the existing life bridge.
   let bridge!: LifeBridge, life!: Life;
   let refreshes = 0;
-  const create: (bridge: LifeBridge, saved: unknown) => Life = context.IslandLife.create;
-  context.IslandLife.create = (b: LifeBridge, saved: unknown) => {
+  const create: (bridge: LifeBridge, saved: unknown, options?: unknown) => Life = context.IslandLife.create;
+  context.IslandLife.create = (b: LifeBridge, saved: unknown, options?:unknown) => {
     bridge = b;
-    life = create(b, saved);
+    life = create(b, saved, options);
     const refresh = life.refresh;
     life.refresh = () => { refreshes++; refresh(); };
     return life;
@@ -89,7 +90,7 @@ function launch(storage = new Map<string, string>(), query = "") {
   const visibility = (hidden: boolean) => { document.hidden = hidden; document.emit("visibilitychange"); };
   const read = () => JSON.parse(storage.get(key)!);
   const terrain = () => Array.from(bridge.heights(), h => Math.round(h * 10000) / 10000);
-  return { storage, canvas, timers, touch, visibility, window, read, terrain, life, get, design: context.SpeciesLibrary, refreshes: () => refreshes, render: (now: number) => { assert.ok(nextFrame); nextFrame(now); } };
+  return { storage, canvas, timers, touch, visibility, window, read, terrain, get life(){return life;}, get, design: context.SpeciesLibrary, refreshes: () => refreshes, render: (now: number) => { assert.ok(nextFrame); nextFrame(now); } };
 }
 
 describe("Island Studio background persistence", () => {
@@ -177,5 +178,48 @@ describe("Island Studio background persistence", () => {
     assert.deepEqual(reopened.read().trees, stored.trees);
     assert.deepEqual(reopened.read().species, stored.species);
     reopened.render(100);
+  });
+});
+
+describe("Island Studio expedition lifecycle", () => {
+  it("keeps the home island intact through an expedition, reload, discovery and return", { timeout: 60_000 }, () => {
+    const app=launch();
+    app.render(100);
+    app.get("chart-toggle").onclick?.();
+    assert.equal(app.get("chart-screen").hidden,false);
+    const first=app.get("chart-list").children[0].children[1];
+    assert.equal(first.textContent,"Sail");
+    first.onclick?.();
+    const before=app.read();
+    assert.equal(before.atlas.active,"home");
+    for(let i=1;i<=12;i++)app.render(100+i*350);
+    assert.equal(app.read().atlas.active,"windward");
+    assert.deepEqual(app.read().h,before.h);
+    assert.deepEqual(app.read().trees,before.trees);
+    assert.equal(app.life.agents.length,0);
+    assert.equal(app.get("island-title").textContent,"Windward Isle");
+    const firstSite=app.get("field-markers").children[0];
+    assert.equal(firstSite.textContent,"Sheltered grove");
+    // Put the explorer at the feature to isolate the UI/observation and save transaction from route speed.
+    app.life.player.x=-4;app.life.player.z=-3;
+    app.render(5100);
+    assert.equal(app.get("field-action").textContent,"Observe");
+    app.get("field-action").onclick?.();
+    assert.equal(app.read().atlas.history.windward.notes.length,1);
+    app.visibility(true);
+    const reopened=launch(app.storage);
+    assert.equal(reopened.get("island-title").textContent,"Windward Isle");
+    assert.deepEqual(reopened.read().h,before.h);
+    assert.deepEqual(reopened.read().life,before.life);
+    assert.equal(reopened.read().atlas.history.windward.notes.length,1);
+    reopened.get("chart-toggle").onclick?.();
+    const returnButton=reopened.get("chart-list").children[0].children[1];
+    assert.equal(returnButton.textContent,"Return home");
+    returnButton.onclick?.();
+    for(let i=1;i<=12;i++)reopened.render(i*350);
+    assert.equal(reopened.read().atlas.active,"home");
+    assert.deepEqual(reopened.read().h,before.h);
+    assert.deepEqual(reopened.read().trees,before.trees);
+    assert.equal(reopened.life.agents.length,5);
   });
 });
