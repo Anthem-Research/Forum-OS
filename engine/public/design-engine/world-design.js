@@ -14,12 +14,12 @@ const unit=a=>{let d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 const seedOf=id=>{let h=2166136261;for(let c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
 
 const palette={
-  sand:[.88,.80,.65], grass:[.63,.70,.40], highland:[.74,.76,.48],
-  stone:[.68,.67,.55], slate:[.43,.51,.51], bark:[.48,.39,.29],
-  broadleaf:[[.24,.40,.27],[.39,.54,.30],[.61,.68,.39]],
-  conifer:[[.20,.34,.31],[.30,.45,.36],[.46,.57,.39]],
-  coastal:[[.30,.43,.29],[.45,.55,.31],[.64,.68,.40]],
-  wall:[.92,.86,.74], timber:[.46,.35,.25], roof:[.72,.42,.28], mortar:[.71,.70,.62],
+  sand:[.90,.83,.68], grass:[.70,.73,.46], highland:[.73,.75,.49],
+  stone:[.83,.80,.69], slate:[.52,.58,.57], bark:[.43,.35,.26],
+  broadleaf:[[.31,.40,.25],[.42,.49,.28],[.55,.59,.34]],
+  conifer:[[.24,.36,.31],[.32,.43,.34],[.44,.52,.36]],
+  coastal:[[.32,.40,.24],[.45,.50,.26],[.58,.61,.35]],
+  wall:[.92,.89,.79], timber:[.45,.35,.25], roof:[.74,.51,.34], mortar:[.72,.70,.62],
 };
 function landform(x,z){
   // Bounded secondary headlands and drainage-like concavities; no changes to stored terrain.
@@ -32,7 +32,7 @@ function material(k,x,z,wall=false){
   let c=wall?lerp3(palette.stone,palette.slate,clamp((k-1)*.11+q*.22)):
     k===1?lerp3(palette.sand,[.73,.73,.56],q*.25):
     lerp3(palette.grass,palette.highland,clamp((k-2)*.12+q*.18));
-  return scale(c,.96+.052*fleck+.038*q);
+  return scale(c,.989+.014*fleck+.016*q);
 }
 function environment(T,h,x,z,nodes=[]){
   const v=T.sample(h,x,z),k=Math.floor(v);
@@ -165,24 +165,55 @@ function botanicalTemplate(form,variant,detail=true,species=null){
       const next=(j+1)%sides,a=ring[j],b=ring[next],c=shoulder[j],d=shoulder[next];
       const normal=unit([a[0]-pos[0],r*1.25,a[2]-pos[2]]);
       if(detail){
-        m.quad(a,c,d,b,scale(color,.96+rand()*.065),normal);
-        m.tri(c,top,d,scale(color,1.04+rand()*.06),[0,1,0]);
+        m.quad(a,c,d,b,scale(color,.98+rand()*.033),normal);
+        m.tri(c,top,d,scale(color,1.015+rand()*.035),[0,1,0]);
       }else m.tri(a,top,b,scale(color,.98+rand()*.05),normal);
-      m.tri(a,b,bottom,scale(color,.78+rand()*.08));
+      m.tri(a,b,bottom,scale(color,.89+rand()*.035));
       if(detail&&j%3!==1)m.line(a,b);
     }
   }
   const result=m.out();if(trees.size>=104)trees.delete(trees.keys().next().value);trees.set(key,result);return result;
 }
 function speciesTemplate(species,detail=true){if(!species||!root.SpeciesLibrary?.valid(species))throw Error("Invalid species design");return botanicalTemplate(species.params.form,0,detail,species);}
+// Original architectural tree silhouettes: a readable branching structure and joined, broad foliage masses.
+const illustratedTrees=new Map();
+function architecturalTree(form,variant,detail=true){
+  if(form==="conifer")return botanicalTemplate(form,variant,detail);
+  const key=form+":"+variant+":"+detail;if(illustratedTrees.has(key))return illustratedTrees.get(key);
+  const m=meshBuilder(),rand=B.random(seedOf("ink-tree:"+key)),coast=form==="coastal",colors=palette[form];
+  const lean=(rand()-.5)*.18,base=[0,0,0],fork=[lean*.35,.36,0],head=[lean,.64,.01];
+  m.tube(base,fork,.047,.029,palette.bark,detail?8:5);m.tube(fork,head,.029,.014,palette.bark,detail?8:5);
+  const count=detail?5:3,seg=detail?15:9;
+  for(let i=0;i<count;i++){
+    const a=i*TAU/count+variant*.61,reach=(coast?.33:.22)*(i===0?.20:.83+rand()*.38),
+      x=lean+Math.cos(a)*reach,z=Math.sin(a)*reach*.88,yy=(coast?.71:.77)+(rand()-.5)*.11,
+      r=(coast?.29:.255)*(.81+rand()*.23),ry=(coast?.12:.22)*(.81+rand()*.26);
+    m.tube(fork,[x*.60,.52,z*.65],.019,.012,palette.bark,5);
+    m.tube([x*.60,.52,z*.65],[x,yy-.01,z],.012,.005,palette.bark,5);
+    const phase=rand()*TAU,outline=[],shoulder=[],bottom=[],cap=[x+.015,yy+ry,z-.015];
+    for(let j=0;j<seg;j++){
+      const t=phase+j*TAU/seg,k=1+.10*Math.sin(t*5+variant)+.06*Math.cos(t*7+i),dx=Math.cos(t)*r*k,dz=Math.sin(t)*r*k*.85;
+      bottom.push([x+dx*.52,yy-ry*.62,z+dz*.52]);outline.push([x+dx,yy-ry*.10+(rand()-.5)*ry*.16,z+dz]);shoulder.push([x+dx*.70,yy+ry*.62,z+dz*.70]);
+    }
+    const pigment=lerp3(colors[1],colors[2],.35+rand()*.24);
+    for(let j=0;j<seg;j++){
+      let k=(j+1)%seg,normal=unit([outline[j][0]-x,r*.85,outline[j][2]-z]);
+      m.quad(bottom[j],outline[j],outline[k],bottom[k],colors[0]);
+      m.quad(outline[j],shoulder[j],shoulder[k],outline[k],pigment,normal);
+      m.tri(shoulder[j],cap,shoulder[k],pigment,[0,1,0]);
+      if(detail&&(j+variant)%4!==1)m.line(outline[j],outline[k]);
+    }
+  }
+  const mesh=m.out();illustratedTrees.set(key,mesh);return mesh;
+}
 function forest(T,h,positions,nodes=[],registry={}){
   const out=[],dense=positions.length>120,customDense=positions.filter(p=>p[4]).length>60;
   // Bounded models, reused across individuals; no per-frame space-colonisation.
   for(let [x,z,s,v,id] of positions){
     if(!treeSite(T,h,x,z))continue;
     const env=environment(T,h,x,z,nodes),species=id&&registry[id],form=species?species.params.form:treeForm(env,v),
-      variant=Math.floor(clamp(v,0,.99999)*5),mesh=species?botanicalTemplate(form,0,!dense&&!customDense,species):botanicalTemplate(form,variant,!dense),
-      height=(form==="conifer"?1.85:form==="coastal"?1.33:1.62)*clamp(s,.35,2.1)*(.83+.29*env.moisture-.09*env.exposure),
+      variant=Math.floor(clamp(v,0,.99999)*5),mesh=species?botanicalTemplate(form,0,!dense&&!customDense,species):architecturalTree(form,variant,!dense),
+      height=(form==="conifer"?1.85:form==="coastal"?1.67:1.75)*clamp(s,.35,2.1)*(.83+.29*env.moisture-.09*env.exposure),
       y=T.height(T.sample(h,x,z));
     out.push(instance(mesh,x,y,z,height,v*TAU,1,.96+.08*env.moisture));
   }
@@ -211,7 +242,7 @@ function houseTemplate(id,env){
     const x=sign*w/2,a=[x,top,-d/2],b=[x,top,d/2],c=[x,gableY,d/2],d0=[x,gableY,-d/2],peak=[x,ridge-.009,0],normal=[sign,0,0];
     m.quad(a,b,c,d0,wall,normal);m.tri(d0,c,peak,wall,normal);
   }
-  for(let i=0;i<5;i++){let zz=-f+(i+.45)*2*f/5,yy=ridge-(ridge-top)*Math.abs(zz)/f;m.line([-e,yy+.008,zz],[e,yy+.008,zz]);}
+  for(let side of [-1,1])for(let row=1;row<=5;row++){let zz=side*row*f/5,yy=ridge-(ridge-top)*row/5;m.line([-e,yy+.011,zz],[e,yy+.011,zz]);for(let tile=0;tile<8;tile++){let x=-e+(tile+.5*(row%2))*2*e/8;if(x>=e-.01)continue;let z0=zz-side*f/5,y0=ridge-(ridge-top)*Math.abs(z0)/f;m.line([x,yy+.012,zz],[x,y0+.012,z0]);}}
   m.box(0,ridge-.005,0,w+.16,.025,.042,scale(roof,.87));
   const front=d/2+.008, wood=palette.timber, glass=[.24,.40,.42],shutter=coast?[.30,.48,.47]:[.49,.43,.29];
   m.box(0,base,front,.21,.36,.027,wood);m.box(.061,base+.16,front+.02,.019,.024,.016,[.83,.73,.45]);
@@ -260,8 +291,8 @@ function paths(T,h,life){
       const k=Math.floor(T.sample(h,a.x,a.z));
       if(k<1||[.25,.5,.75,1].some(t=>Math.floor(T.sample(h,a.x+dx*t,a.z+dz*t))!==k))continue;
       const key=[a.x.toFixed(3)+":"+a.z.toFixed(3),c.x.toFixed(3)+":"+c.z.toFixed(3)].sort().join("|");if(seen.has(key))continue;seen.add(key);
-      const x=-dz/len*.072,z=dx/len*.072,y=T.height(k)+.018;
-      m.quad([a.x+x,y,a.z+z],[c.x+x,y,c.z+z],[c.x-x,y,c.z-z],[a.x-x,y,a.z-z],color,[0,1,0]);
+      const x=-dz/len*.085,z=dx/len*.085,at=(x,z)=>[x,T.height(T.sample(h,x,z))+.018,z];
+      m.quad(at(a.x+x,a.z+z),at(c.x+x,c.z+z),at(c.x-x,c.z-z),at(a.x-x,a.z-z),[.84,.78,.61],[0,1,0]);
     }
   }
   return m.out();
