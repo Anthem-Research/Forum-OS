@@ -43,7 +43,7 @@ describe("Island strategy",()=>{
   for(let i=0;i<20;i++)s.tick(1);
   assert.equal(s.canExplore("basalt"),true);assert.ok(s.status().completed.includes("navigation"));
   assert.ok(s.addPost("windward","trade",false));assert.equal(s.addPost("windward","trade",true),null);assert.ok(s.addPost("windward","research",true));
-  let before=s.status().timber;for(let i=0;i<15;i++)s.tick(1);assert.ok(s.status().timber>before);
+  const before=s.status().timber;for(let i=0;i<15;i++)s.tick(1);assert.ok(s.status().timber>before);
   const reopened=c.IslandLife.create(bridge,life.serialize());assert.equal(reopened.strategy.status().posts.windward,"trade");
  });
  it("expedition worlds do not spend the home settlement's material stock",()=>{
