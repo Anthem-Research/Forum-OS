@@ -177,3 +177,20 @@ header{top:max(15px,env(safe-area-inset-top));left:18px;right:18px;align-items:f
 #civic-feedback{font-size:12px;color:#9a4b27;margin:10px 0 0}
 @media(max-width:760px){header{top:9px;left:10px;right:10px}.brand h1{font-size:16px}.brand small{font-size:9px}.top{max-width:75%;padding:2px}.top button{font-size:10px;min-height:41px;min-width:33px;padding:5px 7px}#life-info,#stage.playing #life-info{left:11px;top:60px}#play-objective{left:11px;top:103px}#council{right:8px;top:58px;bottom:8px;width:min(345px,calc(100% - 16px));padding:13px}#camera,#stage.playing #camera{right:9px}}
 @media(max-height:500px){#council{top:54px;bottom:6px}.civic-resources{margin-top:8px}.civic-section{padding:8px 0}.council-head h2{font-size:19px}.civic-resources strong{font-size:23px}#stage.playing #life-info{top:50px}#play-objective{top:87px}#camera button,#stage.playing #camera button{min-height:35px;min-width:35px}#camera #home,#stage.playing #camera #home{min-width:35px}}
+
+/* A single decision surface, with only one category open at a time. */
+#council{bottom:auto;max-height:calc(100% - 85px);width:min(340px,calc(100% - 28px));padding:15px 16px}
+.civic-tabs{display:flex;border-bottom:1px solid #dce2d8;gap:14px;margin:2px 0 2px}
+.civic-tabs button{font-size:13px;flex:1;min-height:44px;padding:6px 0;color:var(--muted);border-bottom:2px solid transparent}
+.civic-tabs button[aria-pressed=true]{color:var(--ink);border-bottom-color:#344e42;font-weight:650}
+.civic-resources{margin:10px 0 0;border-bottom:0;padding-bottom:6px}
+.civic-section{padding:14px 0 10px;border-bottom:0}.civic-section+.civic-section{border-top:1px solid #dfe4dc}
+#civic-policies{gap:6px}#civic-policies button{min-height:60px;font-size:14px}
+#civic-policies button small{font-size:11px}
+.neighbour-row{padding:11px 0;border-top:1px solid #dfe4dc}.neighbour-row:first-child{border-top:0}
+.neighbour-row strong,.neighbour-row small{display:block}.neighbour-row strong{font-size:14px;font-weight:630;margin-bottom:4px}.neighbour-row small{font-size:11px;color:var(--muted);margin:3px 0}
+.neighbour-row button{min-height:44px;text-align:left}
+.civic-row small,.territory-row small{font-size:11px}
+#civic-feedback:empty{display:none}
+@media(max-width:760px){#council{max-height:calc(100% - 66px);right:8px;width:min(340px,calc(100% - 16px))}}
+@media(max-height:500px){#council{max-height:calc(100% - 60px);padding:10px 13px}.civic-section{padding:8px 0}.civic-tabs button{min-height:38px}}

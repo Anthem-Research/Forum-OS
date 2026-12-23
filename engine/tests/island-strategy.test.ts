@@ -3,7 +3,7 @@ import { createContext, runInContext } from "node:vm";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-function make(saved?: {strategy?:{timber:number;stone:number}}) {
+function make(saved?: any) {
  const c=createContext({});
  for(const n of ["terrain.js","works.js","strategy.js","life.js"])
   runInContext(readFileSync(new URL("../public/mind-atlas-studio/"+n,import.meta.url),"utf8"),c);
@@ -27,9 +27,9 @@ describe("Island strategy",()=>{
  it("makes different policies materially change output and worker assignments",()=>{
   const {life,s}=make();
   const baseline=s.multiplier("farm");assert.equal(s.setPolicy("cultivate"),true);assert.ok(s.multiplier("farm")>baseline);assert.equal(s.multiplier("dock"),.65);
-  const roles=life.agents.map((a:{id:string})=>s.role(a));assert.equal(roles.filter((x:string)=>x==="food").length,4);
+  const roles=life.agents.map((a:any)=>s.role(a));assert.equal(roles.filter((x:string)=>x==="food").length,4);
   s.setPolicy("maritime");assert.ok(s.multiplier("dock")>1);assert.ok(s.multiplier("farm")<1);
-  assert.equal(life.agents.filter((a:{id:string})=>s.role(a)==="sea").length,3);
+  assert.equal(life.agents.filter((a:any)=>s.role(a)==="sea").length,3);
   const targets=s.materialTargets(life.agents[0]);assert.ok(targets.length>0);
   const timber=s.status().timber,stone=s.status().stone;assert.ok(s.deliver(targets[0]));assert.equal(s.status().timber+s.status().stone,timber+stone+1);
   assert.equal(s.deliver({x:19,z:19,resource:"stone"}),false);
@@ -42,9 +42,33 @@ describe("Island strategy",()=>{
   assert.equal(s.start("navigation"),null);assert.ok(s.start("engineering"));assert.equal(s.canExplore("basalt"),false);
   for(let i=0;i<20;i++)s.tick(1);
   assert.equal(s.canExplore("basalt"),true);assert.ok(s.status().completed.includes("navigation"));
-  assert.ok(s.addPost("windward","trade",false));assert.equal(s.addPost("windward","trade",true),null);assert.ok(s.addPost("windward","research",true));
+  assert.ok(s.addPost("windward","trade",false));assert.ok(s.addPost("windward","trade",true));
+  assert.equal(s.contact("windward"),true);assert.equal(s.trade("windward"),null);
+  assert.ok(s.trade("windward"));for(let i=0;i<15;i++)s.tick(1);
+  assert.equal(s.trade("windward"),null);assert.equal(s.sign("windward"),null);
+  assert.equal(s.addPost("windward","trade",true),null);assert.ok(s.addPost("windward","research",true));
   const before=s.status().timber;for(let i=0;i<15;i++)s.tick(1);assert.ok(s.status().timber>before);
   const reopened=c.IslandLife.create(bridge,life.serialize());assert.equal(reopened.strategy.status().posts.windward,"trade");
+ });
+ it("has independent rival growth, a race for territory, and preserves diplomacy",()=>{
+  const {s,c,life,bridge}=make({strategy:{timber:40,stone:30}});
+  assert.equal(s.status().neighbours.windward.population,4);
+  assert.ok(s.trade("windward"));assert.equal(life.place("dock",0,13),null);
+  for(let i=0;i<225;i++)s.tick(1);
+  assert.ok(s.status().neighbours.windward.population>4);
+  assert.ok(s.status().ownership);
+  assert.equal(s.contact("windward"),true);
+  const quote=s.quote("windward"),old=s.status();
+  assert.equal(s.trade("windward"),null);
+  const now=s.status();assert.equal(now.stone,old.stone-quote.give);assert.equal(now.timber,old.timber+quote.get);
+  assert.equal(c.IslandLife.create(bridge,life.serialize()).strategy.status().neighbours.windward.trust,1);
+ });
+ it("welcomes real new settlers only after needs are secured and restores larger villages",()=>{
+  const {life,s,c,bridge}=make({strategy:{timber:40,stone:30},houses:[[-6,-6],[6,6],[-6,6],[6,-6],[0,-6]].map(([x,z],i)=>({id:"home-"+i,x,z,owner:"person-"+(i+1)})),nodes:[{id:"spring-3",kind:"spring",x:0,z:0,stock:100},...[-4,4,0].map((x,i)=>({id:"berries-"+i,kind:"berries",x,z:2,stock:12}))]});
+  for(let i=0;i<40;i++)s.tick(1);assert.equal(life.agents.length,5);
+  s.setWelcome(true);for(let i=0;i<36;i++)s.tick(1);
+  assert.equal(life.agents.length,6);assert.equal(s.status().timber,38);assert.equal(s.status().stone,29);
+  assert.equal(c.IslandLife.create(bridge,life.serialize()).agents.length,6);
  });
  it("expedition worlds do not spend the home settlement's material stock",()=>{
   const {c,bridge}=make();const life=c.IslandLife.create(bridge,null,{expedition:true,landing:{x:0,z:0}});assert.equal(life.strategy,null);

@@ -69,7 +69,7 @@ function launch(storage = new Map<string, string>(), query = "") {
   });
   const script = (name: string) => runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
   for (const name of ["botany.js", "species.js", "world-design.js", "drawing-analysis.js"]) script("design-engine/" + name);
-  for (const name of ["terrain.js", "expeditions.js", "works.js", "adventure.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
+  for (const name of ["terrain.js", "expeditions.js", "works.js", "strategy.js", "adventure.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
 
   // Observe actual terrain and settlers through the existing life bridge.
   let bridge!: LifeBridge, life!: Life;
@@ -198,7 +198,7 @@ describe("Island Studio expedition lifecycle", () => {
     assert.equal(app.read().atlas.active,"windward");
     assert.deepEqual(app.read().h,before.h);
     assert.deepEqual(app.read().trees,before.trees);
-    assert.equal(app.life.agents.length,0);
+    assert.equal(app.life.agents.length,4);
     assert.equal(app.get("island-title").textContent,"Windward Isle");
     const firstSite=app.get("field-markers").children[0];
     assert.equal(firstSite.textContent,"Sheltered grove");
@@ -212,7 +212,8 @@ describe("Island Studio expedition lifecycle", () => {
     const reopened=launch(app.storage);
     assert.equal(reopened.get("island-title").textContent,"Windward Isle");
     assert.deepEqual(reopened.read().h,before.h);
-    assert.deepEqual(reopened.read().life,before.life);
+    assert.ok(reopened.read().life.clock>before.life.clock);
+    assert.equal(reopened.read().life.strategy.neighbours.windward.contact,true);
     assert.equal(reopened.read().atlas.history.windward.notes.length,1);
     reopened.get("chart-toggle").onclick?.();
     const returnButton=reopened.get("chart-list").children[0].children[1];

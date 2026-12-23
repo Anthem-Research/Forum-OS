@@ -3,9 +3,9 @@
 const T=root.IslandTerrain, clamp=T.clamp;
 const policies={
  balanced:{name:"Balanced",description:"2 food · 2 materials · 1 sea",roles:["food","material","food","material","sea"],food:1,sea:1},
- cultivate:{name:"Cultivate",description:"4 food · 1 materials · 0 sea",roles:["food","food","material","food","food"],food:1.55,sea:.65},
- construct:{name:"Construct",description:"1 food · 4 materials · 0 sea",roles:["material","material","food","material","material"],food:.78,sea:.65},
- maritime:{name:"Seafaring",description:"1 food · 1 materials · 3 sea",roles:["sea","material","sea","food","sea"],food:.83,sea:1.65}
+ cultivate:{name:"Grow food",description:"4 food · 1 materials",roles:["food","food","material","food","food"],food:1.55,sea:.65},
+ construct:{name:"Construct",description:"1 food · 4 materials",roles:["material","material","food","material","material"],food:.78,sea:.65},
+ maritime:{name:"Fish & sail",description:"1 food · 1 materials · 3 sea",roles:["sea","material","sea","food","sea"],food:.83,sea:1.65}
 };
 const costs={farm:[3,1],mill:[3,2],meadow:[2,1],dock:[4,2]};
 const projects={
@@ -13,6 +13,11 @@ const projects={
  engineering:{name:"Engineering",cost:[4,3],duration:20,need:"Two homes and a working mill",effect:"Every new building costs 1 less timber and 1 less stone (minimum 1)."},
  navigation:{name:"Navigation",cost:[4,2],duration:17,need:"A working harbour",effect:"Faster boats, access to distant islands and overseas stations."}
 };
+const factions={
+ windward:{name:"Alder",specialty:"timber",need:"stone",initial:[28,8],colour:"#48725b"},
+ basalt:{name:"Slate",specialty:"stone",need:"timber",initial:[8,28],colour:"#738096"}
+};
+const populationLimit=12;
 const resourceByIsland={windward:"timber",basalt:"stone",tidewater:"timber"};
 const postCost=[6,4],validNum=(v,defaultValue,max=100)=>Number.isFinite(v)?clamp(v,0,max):defaultValue;
 function create(bridge,life,saved={}){
@@ -20,6 +25,21 @@ function create(bridge,life,saved={}){
  let policy=Object.hasOwn(policies,saved.policy)?saved.policy:"balanced",timber=validNum(saved.timber,12),stone=validNum(saved.stone,7),completed=new Set((Array.isArray(saved.completed)?saved.completed:[]).filter(k=>Object.hasOwn(projects,k))),project=null,elapsed=0;
  if(saved.project&&Object.hasOwn(projects,saved.project.id)&&!completed.has(saved.project.id))project={id:saved.project.id,progress:validNum(saved.project.progress,0,projects[saved.project.id].duration)};
  const posts={};for(const [id,kind] of Object.entries(saved.posts||{}))if(Object.hasOwn(resourceByIsland,id)&&["trade","research"].includes(kind))posts[id]=kind;
+ let welcome=saved.welcome===true,growth=validNum(saved.growth,0,45),era=validNum(saved.era,0,1e8);
+ const neighbours={};let ownership=Object.hasOwn(factions,saved.ownership)?saved.ownership:null;
+ for(const [id,d] of Object.entries(factions)){let r=saved.neighbours?.[id]||{};neighbours[id]={contact:r.contact===true,trust:validNum(r.trust,0,3),timber:validNum(r.timber,d.initial[0]),stone:validNum(r.stone,d.initial[1]),food:validNum(r.food,20),population:Math.floor(clamp(validNum(r.population,4,8),4,8)),growth:validNum(r.growth,0,65),cooldown:validNum(r.cooldown,0,20),treaty:r.treaty===true};}
+ // Existing overseas station saves remain valid, with their original ownership.
+ if(posts.tidewater)ownership=null;
+ function owner(id){return Object.hasOwn(factions,id)?id:id==="tidewater"?ownership:null;}
+ function contact(id){let who=owner(id);if(!who)return false;let r=neighbours[who];if(!r.contact){r.contact=true;life.announce("Met the people of "+factions[who].name+".");}return true;}
+ function quote(id){let r=neighbours[id],d=factions[id];if(!r||!r.contact)return null;let give=3,get=r.treaty?5:4;return {give,get,pay:d.need,receive:d.specialty,available:r.cooldown<=0&&r[d.specialty]>=get&&stocks(d.need)>=give&&active("dock")};}
+ function stocks(k){return k==="timber"?timber:stone;}
+ function transfer(k,n){if(k==="timber")timber=clamp(timber+n,0,100);else stone=clamp(stone+n,0,100);}
+ function trade(id){let q=quote(id),r=neighbours[id];if(!q)return "Visit this settlement first.";if(!q.available)return "Needs a harbour, available goods and a ready merchant.";if(stocks(q.receive)+q.get>100)return "Your store is full.";transfer(q.pay,-q.give);transfer(q.receive,q.get);r[q.pay]=Math.min(100,r[q.pay]+q.give);r[q.receive]-=q.get;r.cooldown=15;r.trust=Math.min(3,r.trust+1);life.announce("Trade with "+factions[id].name+": received "+q.get+" "+q.receive+".");return null;}
+ function sign(id){let r=neighbours[id];if(!r?.contact||r.trust<2)return "Complete two trades to build trust.";if(!active("dock"))return "Needs a working harbour.";if(r.treaty)return "Already partners.";r.treaty=true;life.announce("A partnership with "+factions[id].name+" opens shared territory.");return null;}
+ function setWelcome(value){welcome=!!value;if(!welcome)growth=0;return true;}
+ function foodReserve(){return (life.works?.food||0)+life.nodes.reduce((n,v)=>n+(v.kind==="berries"&&life.dry(v.x,v.z)?v.stock:0),0);}
+ function growthReady(){return life.agents.length<populationLimit&&homes()>=life.agents.length&&life.agents.every(a=>a.food>=55&&a.water>=55)&&foodReserve()>=life.agents.length*3+6&&timber>=2&&stone>=1;}
  const active=kind=>!!life.works?.sites.some(s=>s.kind===kind&&life.works.active(s)),homes=()=>life.houses.filter(h=>life.flat(h.x,h.z,.65)).length;
  function requirement(id){if(id==="agriculture")return !!life.works?.sites.some(s=>s.kind==="farm"&&life.works.active(s)&&life.works.watered(s));if(id==="engineering")return homes()>=2&&active("mill");return id==="navigation"&&active("dock");}
  const costFor=kind=>costs[kind]?.map(n=>completed.has("engineering")?Math.max(1,n-1):n)||[0,0];
@@ -42,18 +62,24 @@ function create(bridge,life,saved={}){
  }
  function deliver(g){const h=bridge.heights();if(g.resource==="timber"&&bridge.trees().some(t=>Math.hypot(t[0]-g.x,t[1]-g.z)<.1&&T.sample(h,t[0],t[1])>=2)){timber=Math.min(100,timber+1);return true;}if(g.resource==="stone"&&T.sample(h,g.x,g.z)>=3.45){stone=Math.min(100,stone+1);return true;}return false;}
  function start(id){let p=projects[id];if(!p||completed.has(id))return "Already developed.";if(project)return "Complete the current project first.";if(!requirement(id))return "Needs "+p.need.toLowerCase()+".";if(!spend(p.cost))return "Not enough materials.";project={id,progress:0};life.announce("Research started: "+p.name+".");return null;}
- function addPost(id,kind,surveyed){if(!Object.hasOwn(resourceByIsland,id)||!["trade","research"].includes(kind)||!surveyed)return "Survey this island first.";if(posts[id])return "A station already exists here.";if(!completed.has("navigation")||!active("dock"))return "Requires navigation and a working harbour.";if(!spend(postCost))return "Not enough materials.";posts[id]=kind;life.announce("Overseas "+kind+" station established.");return null;}
+ function addPost(id,kind,surveyed){if(!Object.hasOwn(resourceByIsland,id)||!["trade","research"].includes(kind)||!surveyed)return "Survey this island first.";if(posts[id])return "A station already exists here.";if(!completed.has("navigation")||!active("dock"))return "Requires navigation and a working harbour.";let who=owner(id);if(who&&!neighbours[who].treaty)return "Agree a partnership with "+factions[who].name+" first.";if(!spend(postCost))return "Not enough materials.";posts[id]=kind;life.announce("Overseas "+kind+" station established.");return null;}
  function tick(dt){elapsed+=dt;if(elapsed<1)return;const t=elapsed;elapsed=0;let healthy=life.agents.filter(a=>a.food>=35&&a.water>=35).length;
-  if(project&&requirement(project.id)&&healthy>0){let research=active("dock")?Object.values(posts).filter(k=>k==="research").length:0;project.progress+=t*(.65+.35*healthy/5)*(1+research*.5);if(project.progress>=projects[project.id].duration){completed.add(project.id);life.announce("Developed: "+projects[project.id].name+".");project=null;}}
+  era+=t;
+  for(const [id,r] of Object.entries(neighbours)){let d=factions[id];r.cooldown=Math.max(0,r.cooldown-t);r[d.specialty]=Math.min(100,r[d.specialty]+t*.10);r[d.need]=Math.min(100,r[d.need]+t*.06);r.food=clamp(r.food+t*(.24-r.population*.025),0,100);
+   if(r.population<8&&r.food>18&&r.timber>=6&&r.stone>=5){r.growth+=t;if(r.growth>=65){r.population++;r.timber-=4;r.stone-=3;r.food-=8;r.growth=0;}}}
+  // Neutral territory can be settled by a neighbour if the player doesn't expand first.
+  if(!ownership&&!posts.tidewater&&era>=200){const candidate=Object.entries(neighbours).filter(([,r])=>r.population>=5&&r.timber>=9&&r.stone>=9).sort((a,b)=>(b[1].timber+b[1].stone)-(a[1].timber+a[1].stone))[0];if(candidate){ownership=candidate[0];candidate[1].timber-=9;candidate[1].stone-=9;if(candidate[1].contact)life.announce(factions[ownership].name+" settled Tidewater Cay.");}}
+  if(welcome&&growthReady()){growth=Math.min(45,growth+t);if(growth>=35&&life.admit?.()){spend([2,1]);life.takeFood?.(6);growth=0;life.announce("A new settler has arrived. Make room for a home.");}}else growth=Math.max(0,growth-t*.5);
+  if(project&&requirement(project.id)&&healthy>0){let research=active("dock")?Object.values(posts).filter(k=>k==="research").length:0;project.progress+=t*(.65+.35*healthy/Math.max(1,life.agents.length))*(1+research*.5);if(project.progress>=projects[project.id].duration){completed.add(project.id);life.announce("Developed: "+projects[project.id].name+".");project=null;}}
   // Trade stations supply materials only if connected to a working harbour.
   if(active("dock"))for(const [id,kind] of Object.entries(posts))if(kind==="trade"){if(resourceByIsland[id]==="timber")timber=Math.min(100,timber+t*.14);else stone=Math.min(100,stone+t*.14);}
  }
  function multiplier(kind){let p=policies[policy];return (kind==="dock"?p.sea:p.food)*(kind==="farm"&&completed.has("agriculture")?1.5:kind==="dock"&&completed.has("navigation")?1.25:1);}
  function canExplore(id){return id==="windward"||id==="home"||completed.has("navigation");}
- function stage(){return Object.keys(posts).length?"Archipelago":completed.has("navigation")?"Maritime settlement":homes()>=2?"Village":"Camp";}
- function status(){return {policy,timber:Math.floor(timber),stone:Math.floor(stone),stage:stage(),homes:homes(),project:project?{...project}:null,completed:[...completed],posts:{...posts},ready:Object.fromEntries(Object.keys(projects).map(id=>[id,requirement(id)])),harbour:active("dock")};}
- function serialize(){return {version:1,policy,timber,stone,project:project?{...project}:null,completed:[...completed],posts:{...posts}};}
- return {costFor,canBuild,purchase,setPolicy,role,materialTargets,deliver,start,addPost,tick,multiplier,canExplore,status,serialize};
+ function stage(){return Object.keys(posts).length?"Archipelago":completed.has("navigation")?"Maritime settlement":homes()>=8?"Town":homes()>=2?"Village":"Camp";}
+ function status(){return {policy,timber:Math.floor(timber),stone:Math.floor(stone),stage:stage(),homes:homes(),project:project?{...project}:null,completed:[...completed],posts:{...posts},ready:Object.fromEntries(Object.keys(projects).map(id=>[id,requirement(id)])),harbour:active("dock"),population:life.agents.length,welcome,growth:Math.floor(growth),growthReady:growthReady(),ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r,timber:Math.floor(r.timber),stone:Math.floor(r.stone),food:Math.floor(r.food),growth:Math.floor(r.growth),cooldown:Math.ceil(r.cooldown),quote:quote(id)}]))};}
+ function serialize(){return {version:2,policy,timber,stone,welcome,growth,era,ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r}])),project:project?{...project}:null,completed:[...completed],posts:{...posts}};}
+ return {contact,owner,quote,trade,sign,setWelcome,costFor,canBuild,purchase,setPolicy,role,materialTargets,deliver,start,addPost,tick,multiplier,canExplore,status,serialize};
 }
-root.IslandStrategy={create,policies,projects,costs,postCost,resourceByIsland};
+root.IslandStrategy={create,policies,projects,costs,postCost,resourceByIsland,factions,populationLimit};
 })(globalThis);
