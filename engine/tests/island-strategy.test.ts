@@ -3,7 +3,7 @@ import { createContext, runInContext } from "node:vm";
 import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 
-function make(saved?: any) {
+function make(saved?: {strategy?: {timber:number;stone:number};houses?: {id:string;x:number;z:number;owner:string}[];nodes?: {id:string;kind:string;x:number;z:number;stock:number}[]}) {
  const c=createContext({});
  for(const n of ["terrain.js","works.js","strategy.js","life.js"])
   runInContext(readFileSync(new URL("../public/mind-atlas-studio/"+n,import.meta.url),"utf8"),c);
@@ -27,9 +27,9 @@ describe("Island strategy",()=>{
  it("makes different policies materially change output and worker assignments",()=>{
   const {life,s}=make();
   const baseline=s.multiplier("farm");assert.equal(s.setPolicy("cultivate"),true);assert.ok(s.multiplier("farm")>baseline);assert.equal(s.multiplier("dock"),.65);
-  const roles=life.agents.map((a:any)=>s.role(a));assert.equal(roles.filter((x:string)=>x==="food").length,4);
+  const roles=life.agents.map((a:{id:string})=>s.role(a));assert.equal(roles.filter((x:string)=>x==="food").length,4);
   s.setPolicy("maritime");assert.ok(s.multiplier("dock")>1);assert.ok(s.multiplier("farm")<1);
-  assert.equal(life.agents.filter((a:any)=>s.role(a)==="sea").length,3);
+  assert.equal(life.agents.filter((a:{id:string})=>s.role(a)==="sea").length,3);
   const targets=s.materialTargets(life.agents[0]);assert.ok(targets.length>0);
   const timber=s.status().timber,stone=s.status().stone;assert.ok(s.deliver(targets[0]));assert.equal(s.status().timber+s.status().stone,timber+stone+1);
   assert.equal(s.deliver({x:19,z:19,resource:"stone"}),false);
