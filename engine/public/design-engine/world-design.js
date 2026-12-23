@@ -14,12 +14,12 @@ const unit=a=>{let d=Math.hypot(...a)||1;return a.map(v=>v/d);};
 const seedOf=id=>{let h=2166136261;for(let c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
 
 const palette={
-  sand:[.82,.78,.64], grass:[.67,.73,.46], highland:[.75,.77,.52],
-  stone:[.65,.66,.56], slate:[.45,.53,.48], bark:[.48,.39,.29],
-  broadleaf:[[.40,.52,.29],[.50,.61,.34],[.63,.70,.41]],
-  conifer:[[.27,.41,.32],[.35,.49,.37],[.45,.57,.41]],
-  coastal:[[.40,.48,.28],[.53,.59,.34],[.65,.66,.40]],
-  wall:[.86,.81,.68], timber:[.52,.40,.29], roof:[.63,.36,.25], mortar:[.71,.70,.62],
+  sand:[.88,.80,.65], grass:[.63,.70,.40], highland:[.74,.76,.48],
+  stone:[.68,.67,.55], slate:[.43,.51,.51], bark:[.48,.39,.29],
+  broadleaf:[[.24,.40,.27],[.39,.54,.30],[.61,.68,.39]],
+  conifer:[[.20,.34,.31],[.30,.45,.36],[.46,.57,.39]],
+  coastal:[[.30,.43,.29],[.45,.55,.31],[.64,.68,.40]],
+  wall:[.92,.86,.74], timber:[.46,.35,.25], roof:[.72,.42,.28], mortar:[.71,.70,.62],
 };
 function landform(x,z){
   // Bounded secondary headlands and drainage-like concavities; no changes to stored terrain.
@@ -198,7 +198,7 @@ function houseTemplate(id,env){
   const rand=B.random(seedOf(id)),m=meshBuilder(), coast=env.coast>.5||env.level===2,
         w=.87+rand()*.16,d=.76+rand()*.15,base=coast?.13:.045,wallH=.52+rand()*.12,
         e=w/2+.07,f=d/2+.08,top=base+wallH,ridge=top+.31+rand()*.10,
-        wall=lerp3(palette.wall,[.76,.76,.65],env.exposure*.45),
+        wall=lerp3(palette.wall,[.79,.79,.68],env.exposure*.25),
         roof=lerp3(palette.roof,[.42,.49,.44],env.level>=4?.65:rand()*.23);
   if(coast){for(let i of [-1,1])for(let j of [-1,1])m.box(i*(w/2-.07),0,j*(d/2-.07),.09,base,.09,palette.timber);}
   else m.box(0,0,0,w+.07,base,d+.07,palette.stone);
@@ -213,13 +213,16 @@ function houseTemplate(id,env){
   }
   for(let i=0;i<5;i++){let zz=-f+(i+.45)*2*f/5,yy=ridge-(ridge-top)*Math.abs(zz)/f;m.line([-e,yy+.008,zz],[e,yy+.008,zz]);}
   m.box(0,ridge-.005,0,w+.16,.025,.042,scale(roof,.87));
-  const front=d/2+.008, wood=palette.timber, glass=[.40,.49,.46];
+  const front=d/2+.008, wood=palette.timber, glass=[.24,.40,.42],shutter=coast?[.30,.48,.47]:[.49,.43,.29];
   m.box(0,base,front,.21,.36,.027,wood);m.box(.061,base+.16,front+.02,.019,.024,.016,[.83,.73,.45]);
   for(let x of [-w*.30,w*.30]){
     m.box(x,base+.22,front,.16,.15,.025,glass);m.box(x,base+.21,front+.015,.19,.023,.026,wood);
-    m.box(x,base+.22,front+.018,.019,.15,.016,wood);m.box(x,base+.286,front+.018,.16,.019,.016,wood);
+    m.box(x,base+.22,front+.018,.019,.15,.016,wood);m.box(x,base+.286,front+.018,.16,.019,.016,wood);for(let k of [-1,1]){m.box(x+k*.112,base+.22,front+.01,.057,.15,.024,shutter);for(let j=0;j<3;j++)m.line([x+k*.112-.024,base+.25+j*.04,front+.025],[x+k*.112+.024,base+.25+j*.04,front+.025]);}
   }
-  for(let x of [-w/2+.025,w/2-.025])m.box(x,base,front,.035,wallH,.03,wood);
+  for(let x of [-w/2+.025,w/2-.025])m.box(x,base,front,.027,wallH,.026,coast?palette.mortar:wood);
+  for(let k of [-1,1]){let x=k*(w/2+.012);m.box(x,base+.24,0,.026,.18,.19,glass);m.box(x,base+.22,0,.035,.027,.22,wood);m.line([x+k*.017,base+.33,-.09],[x+k*.017,base+.33,.09]);}
+  if(coast){m.box(0,base+.41,front+.065,.34,.055,.15,roof);for(let i=0;i<4;i++)m.line([-.15+i*.10,base+.462,front-.016],[-.15+i*.10,base+.462,front+.139]);}
+  else for(let j=0;j<4;j++)m.line([-w*.46,base+.09+j*.12,front+.019],[w*.46,base+.09+j*.12,front+.019]);
   m.box(0,0,d/2+.095,.32,Math.min(base,.08),.15,palette.stone);
   if(rand()>.38){m.box(w*.24,top+.10,-d*.15,.11,.31,.11,palette.mortar);m.box(w*.24,top+.39,-d*.15,.15,.035,.15,wood);}
   return m.out();

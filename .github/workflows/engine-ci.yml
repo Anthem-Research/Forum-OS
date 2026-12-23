@@ -50,5 +50,12 @@ jobs:
       - name: Verify public artifact
         run: npm run test:leakage
       - name: Island Studio software WebGL touch smoke
-        continue-on-error: true
         run: node scripts/check-island-play.mjs
+      - name: Save Island Studio render previews
+        if: always()
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: island-studio-render-previews
+          path: engine/artifacts/island-*.jpg
+          if-no-files-found: ignore

@@ -7,8 +7,9 @@ function quad(a,b,c,d,col){tri(a,b,c,col);tri(a,c,d,col);}
 function box(x,y,z,w,h,d,col,ang=0){let cos=Math.cos(ang),sin=Math.sin(ang),v=(a,b,c)=>[x+a*cos+c*sin,y+b,z-a*sin+c*cos],a=v(-w/2,0,-d/2),b=v(w/2,0,-d/2),e=v(-w/2,h,-d/2),f=v(w/2,h,-d/2),j=v(-w/2,0,d/2),k=v(w/2,0,d/2),l=v(-w/2,h,d/2),m=v(w/2,h,d/2);quad(e,l,m,f,col);quad(a,e,f,b,col);quad(b,f,m,k,col);quad(k,m,l,j,col);quad(j,l,e,a,col);}
 function cone(x,y,z,r,h,top,col,seg=10,ang=0,sy=1){for(let i=0;i<seg;i++){let a=ang+i*2*Math.PI/seg,b=ang+(i+1)*2*Math.PI/seg,A=[x+r*Math.cos(a),y,z+r*Math.sin(a)*sy],B=[x+r*Math.cos(b),y,z+r*Math.sin(b)*sy],C=[x+top*Math.cos(b),y+h,z+top*Math.sin(b)*sy],D=[x+top*Math.cos(a),y+h,z+top*Math.sin(a)*sy];tri(A,C,B,col);if(top>0){tri(A,D,C,col);tri(D,[x,y+h,z],C,col);}}}
 function orb(x,y,z,r,h,col,seg=10){cone(x,y,z,0,h*.35,r,col,seg);cone(x,y+h*.35,z,r,h*.35,r*.9,col,seg);cone(x,y+h*.7,z,r*.9,h*.3,0,col,seg);}
+function ellipsoid(x,y,z,rx,ry,rz,ang,col,seg=9){const cs=Math.cos(ang),sn=Math.sin(ang);let v=(a,b)=>{let u=Math.cos(a)*Math.cos(b)*rx,w=Math.sin(a)*Math.cos(b)*rz;return [x+u*cs+w*sn,y+Math.sin(b)*ry,z-u*sn+w*cs];};for(let i=0;i<seg;i++)for(let j=0;j<4;j++){let a=i*Math.PI*2/seg,b=(i+1)*Math.PI*2/seg,t=-Math.PI/2+j*Math.PI/4,q=t+Math.PI/4;quad(v(a,t),v(b,t),v(b,q),v(a,q),col);}}
 function append(mesh){for(let i=0;i<mesh.p.length;i++){p.push(mesh.p[i]);n.push(mesh.n[i]);c.push(mesh.c[i]);}}
-function out(){return {p:new Float32Array(p),n:new Float32Array(n),c:new Float32Array(c)};}return {tri,quad,box,cone,orb,append,out};}
+function out(){return {p:new Float32Array(p),n:new Float32Array(n),c:new Float32Array(c)};}return {tri,quad,box,cone,orb,ellipsoid,append,out};}
 function infrastructure(m,life,h){if(!life.works)return;
   const wood=[.58,.45,.31],stone=[.78,.75,.65],dark=[.35,.35,.29],wheat=[.83,.66,.28],grass=[.54,.63,.35];
   for(let s of life.works.sites){if(!life.works.active(s))continue;let x=s.x,z=s.z,y=T.height(T.sample(h,x,z));
@@ -51,7 +52,17 @@ if(D){
   if(!editing&&(pathLife!==life||pathStamp!==stamp)){pathGeometry=D.paths(T,h,life);pathLife=life;pathStamp=stamp;}
 }else for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),wall=[.82,.77,.61],roof=[.64,.32,.20];m.box(x,y,z,1.08,.61,.88,wall);let a=[x-.64,y+.6,z-.54],c=[x+.64,y+.6,z-.54],d=[x-.64,y+.6,z+.54],e=[x+.64,y+.6,z+.54],f=[x-.64,y+1.0,z],g=[x+.64,y+1.0,z];m.quad(a,f,g,c,roof);m.quad(f,d,e,g,roof);m.tri(a,d,f,wall);m.tri(c,g,e,wall);m.box(x,y,z+.447,.23,.39,.035,[.35,.31,.25]);m.box(x-.32,y+.30,z+.45,.18,.14,.035,[.39,.49,.48]);m.box(x+.36,y+.78,z-.20,.17,.35,.18,[.69,.65,.56]);m.box(x+.36,y+1.12,z-.20,.22,.06,.23,[.53,.44,.36]);m.box(x+.31,y+.28,z+.45,.18,.18,.035,[.34,.44,.43]);m.box(x+.31,y+.28,z+.474,.025,.18,.012,[.73,.65,.49]);m.box(x+.31,y+.36,z+.475,.18,.025,.012,[.73,.65,.49]);for(let i=0;i<6;i++){let zz=-.45+i*.18,yy=y+1.006-Math.abs(zz)*.74;m.box(x,yy, z+zz,1.29,.018,.023,[.47,.26,.18]);}m.box(x,y-.01,z+.56,.31,.045,.24,[.60,.58,.48]);}
 for(let a of life.nodes){if(!life.dry(a.x,a.z))continue;let x=a.x,z=a.z,y=T.height(T.sample(h,x,z));if(a.kind==="spring"){m.cone(x,y,z,.53,.11,.50,[.63,.65,.56],14);m.cone(x,y+.115,z,.40,.017,.40,[.38,.65,.72],16);for(let i=0;i<6;i++){let t=i*Math.PI/3;m.orb(x+Math.cos(t)*.46,y+.06,z+Math.sin(t)*.46,.13,.20,[.71,.71,.62],7);}}else{for(let i=0;i<3;i++){let t=i*2.4;m.orb(x+Math.cos(t)*.19,y,z+Math.sin(t)*.19,.27,.45,[.35,.52,.29],8);}let count=Math.ceil(a.stock/2);for(let i=0;i<count;i++){let t=i*2.4;m.orb(x+Math.cos(t)*.27,y+.24+(i%2)*.12,z+Math.sin(t)*.27,.065,.13,[.75,.24,.24],6);}}}
-infrastructure(m,life,h);let result=m.out();
+if(life.adventure?.station){const b=life.adventure.station;if(life.flat(b.x,b.z,.65)){let x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),stone=[.68,.69,.62],plaster=[.91,.87,.76],wood=[.46,.34,.23],roof=[.42,.53,.52];
+  m.box(x,y,z,1.18,.13,1.0,stone);m.box(x,y+.13,z,.67,1.34,.67,plaster);m.box(x,y+.20,z+.35,.20,.38,.025,wood);
+  for(let k of [-1,1]){m.box(x+k*.34,y+.91,z,.024,.21,.19,[.27,.40,.42]);m.box(x,y+.88,z+k*.34,.18,.21,.023,[.27,.40,.42]);}
+  m.box(x,y+1.44,z,.91,.11,.90,stone);m.box(x,y+1.55,z,.54,.47,.54,[.79,.85,.79]);
+  for(let k of [-1,1])for(let j of [-1,1])m.box(x+k*.27,y+1.53,z+j*.27,.045,.49,.045,wood);
+  m.cone(x,y+2.02,z,.47,.31,.03,roof,8,Math.PI/8);m.box(x,y+2.29,z,.035,.22,.035,wood);
+  m.box(x+.57,y+.08,z+.35,.28,.13,.35,stone);m.box(x+.57,y,z+.55,.35,.09,.38,stone);
+  for(let i=0;i<4;i++){let y0=y+.27+i*.18;m.box(x-.34,y0,z+.16,.024,.022,.12,[.70,.66,.56]);}
+  m.box(x-.54,y,z-.42,.055,1.42,.055,wood);m.tri([x-.54,y+1.42,z-.42],[x-.54,y+1.16,z-.42],[x-.91,y+1.31,z-.42],[.65,.30,.17]);
+ }}
+ infrastructure(m,life,h);let result=m.out();
 if(D){
   // Keep subtle roof detail and outlines, without tracing each footpath triangle.
   let seams=root.AtlasIllustration?root.AtlasIllustration.creases(result,.16):new Float32Array(),ink=new Float32Array(seams.length+designInk.length);
@@ -65,31 +76,25 @@ for(let k of [-1,1]){let [xx,zz]=off(k*.105*s,k*swing);m.box(xx,y,zz,.15*s,.16*s
 m.cone(x,y+.30*s+bob,z,.20*s,.28*s,.15*s,coat,8,ang);for(let k of [-1,1]){let [xx,zz]=off(k*.21*s,-k*swing*.5);m.orb(xx,y+.28*s+bob,zz,.075*s,.27*s,skin,7);}
 m.orb(x,y+.52*s+bob,z,.205*s,.39*s,skin,10);for(let k of [-1,1]){let [xx,zz]=off(k*.078*s,.185*s);m.orb(xx,y+.72*s+bob,zz,.028*s,.053*s,[.24,.23,.20],6);}
 let [mx,mz]=off(0,.198*s);m.box(mx,y+.64*s+bob,mz,.13*s,.027*s,.018*s,[.65,.26,.23],ang);
-if(king){m.cone(x,y+.81*s+bob,z,.235*s,.105*s,.245*s,[.89,.65,.22],12,ang);for(let i=0;i<4;i++){let t=ang+i*Math.PI/2,xx=x+Math.sin(t)*.18*s,zz=z+Math.cos(t)*.18*s;m.cone(xx,y+.88*s+bob,zz,.083*s,.23*s,0,[.82,.32,.16],4,t);m.orb(xx,y+1.09*s+bob,zz,.042*s,.084*s,[.68,.29,.54],7);}let [xx,zz]=off(0,.24*s);m.box(xx,y+.83*s+bob,zz,.085*s,.06*s,.017*s,[.23,.44,.68],ang);}else m.cone(x,y+.82*s+bob,z,.22*s,.095*s,.13*s,[.48,.36,.25],10,ang);}
+if(king){m.cone(x,y+.84*s+bob,z,.24*s,.035*s,.20*s,[.55,.38,.20],12,ang);m.cone(x,y+.87*s+bob,z,.151*s,.16*s,.115*s,[.86,.67,.38],10,ang);let [xx,zz]=off(0,-.15*s);m.box(xx,y+.36*s+bob,zz,.29*s,.30*s,.15*s,[.69,.43,.24],ang);}else{m.cone(x,y+.82*s+bob,z,.205*s,.09*s,.13*s,[.48,.36,.25],10,ang);if(a.wood>0){let [xx,zz]=off(0,-.19*s);for(let k=0;k<Math.min(3,a.wood);k++)m.box(xx+(k-1)*.065,y+.29*s,zz,.055*s,.47*s,.075*s,[.53,.37,.19],ang+.2);}if(/Tending|Working|Milling|Harvesting/.test(a.action)){let [xx,zz]=off(.25*s,.12*s);m.box(xx,y+.08*s,zz,.035,.45*s,.035,[.46,.32,.19],ang);m.box(xx,y+.08*s,zz,.21*s,.08*s,.06*s,[.45,.46,.40],ang);}}}
 vessels(m,life,h);adventureArt(m,life,h);return m.out();}
-function adventureArt(m,life,h){
- const a=life.adventure;if(!a)return;
- const amber=[.93,.66,.23],cream=[.91,.87,.73],wood=[.61,.40,.22],dark=[.34,.31,.27],red=[.79,.27,.19],blue=[.25,.52,.58];
- for(let o of a.objects){if(!life.dry(o.x,o.z))continue;let x=o.x,z=o.z,y=T.height(T.sample(h,x,z)),bob=.045*Math.sin(life.clock*4+o.x),yy=y+.08+bob;
-   // A small warm marker above each physical object, visible from the play camera.
-   m.cone(x,y+.025,z,.42,.022,.42,[.87,.73,.39],14);
-   if(o.kind==="wood"){for(let i=0;i<3;i++)m.box(x+(i-1)*.12,yy+i*.028,z,.13,.13,.49,wood,.55+i*.45);}
-   else if(o.kind==="stone"){m.orb(x-.12,yy,z,.19,.31,[.64,.67,.64],6);m.orb(x+.18,yy,z+.09,.15,.23,[.53,.56,.55],6);}
-   else if(o.kind==="fruit"){for(let i=0;i<3;i++)m.orb(x+Math.cos(i*2.1)*.13,yy,z+Math.sin(i*2.1)*.13,.13,.24,red,8);m.cone(x,yy+.23,z,.08,.08,.02,[.26,.49,.25],5);}
-   else{m.box(x,yy,z,.53,.34,.48,blue,.1);m.box(x,yy+.34,z,.60,.07,.53,wood,.1);for(let i of [-1,1])m.box(x+i*.17,yy,z+.245,.06,.35,.04,cream,.1);}
-   m.orb(x,y+.67+bob,z,.076,.17,amber,6);
- }
- if(a.camp&&life.dry(a.camp.x,a.camp.z)){let {x,z}=a.camp,y=T.height(T.sample(h,x,z)),roof=[.70,.50,.32],e=[x-.6,y,z-.48],f=[x+.6,y,z-.48],g=[x-.6,y,z+.48],j=[x+.6,y,z+.48],k=[x,y+.95,z-.48],l=[x,y+.95,z+.48];
-   m.quad(e,k,l,g,roof);m.quad(k,f,j,l,[.83,.65,.41]);m.tri(e,f,k,cream);m.tri(g,l,j,[.54,.36,.22]);
-   for(let i=0;i<8;i++){let t=i*Math.PI/4;m.orb(x+1+Math.cos(t)*.25,y,z+Math.sin(t)*.25,.09,.10,[.52,.53,.48],6);}
-   m.cone(x+1,y+.04,z,.16,.39+Math.sin(life.clock*10)*.08,0,[.93,.42,.13],7);m.cone(x+1,y+.09,z,.10,.25,0,[.99,.76,.22],6);
-   m.box(x-.84,y,z,.055,1.3,.055,wood);m.tri([x-.84,y+1.3,z],[x-.84,y+.9,z],[x-.38,y+1.13,z],blue);
-   for(let i=0;i<Math.min(6,Math.floor(a.delivered/3));i++)m.box(x-.8-i%3*.3,y+Math.floor(i/3)*.23,z+.55,.27,.22,.27,blue);
- }
- if(a.pet&&life.dry(a.pet.x,a.pet.z)){let q=a.pet,x=q.x,z=q.z,y=T.height(T.sample(h,x,z))+(q.moving?Math.abs(Math.sin(life.clock*11))*.12:0),s=Math.sin(q.heading),c=Math.cos(q.heading),fur=[.74,.64,.49];m.orb(x,y,z,.25,.38,fur,9);let xx=x+s*.22,zz=z+c*.22;m.orb(xx,y+.17,zz,.17,.28,fur,8);for(let k of [-1,1]){let ex=xx+c*k*.085,ez=zz-s*k*.085;m.orb(ex,y+.40,ez,.055,.25,fur,6);m.orb(ex+s*.044,y+.32,ez+c*.044,.025,.06,dark,5);}m.orb(x-s*.25,y+.10,z-c*.25,.09,.14,cream,6);if(q.tame)m.cone(x,y+.70,z,.05,.11,0,amber,6);
- }
+function wildlife(m,a,life,h){
+ let {x,z,heading:ang,kind}=a,v=T.sample(h,x,z),y=T.height(v),t=life.clock,cs=Math.cos(ang),sn=Math.sin(ang),off=(u,w)=>[x+u*cs+w*sn,z-u*sn+w*cs],dark=[.19,.24,.23];
+ if(kind==="hare"){let hop=a.moving?Math.abs(Math.sin(t*12+x))*.14:0;y+=hop;let fur=[.61,.46,.32];m.ellipsoid(x,y+.16,z,.16,.16,.24,ang,fur,7);let [xx,zz]=off(0,.17);m.ellipsoid(xx,y+.27,zz,.12,.13,.14,ang,[.70,.54,.38],7);for(let k of [-1,1]){let [ex,ez]=off(k*.067,.16);m.ellipsoid(ex,y+.47,ez,.04,.16,.05,ang,fur,6);m.ellipsoid(ex,y+.47,ez+.016,.021,.12,.025,ang,[.80,.58,.48],5);let [ix,iz]=off(k*.10,.24);m.orb(ix,y+.27,iz,.022,.044,dark,5);}let [tx,tz]=off(0,-.23);m.orb(tx,y+.12,tz,.08,.12,[.85,.80,.67],6);return;}
+ if(kind==="deer"){let fur=[.59,.38,.24],pace=a.moving?Math.sin(t*8+x)*.07:0;for(let u of [-1,1])for(let w of [-1,1]){let [xx,zz]=off(u*.115,w*.23+u*w*pace);m.box(xx,y,zz,.049,.46,.055,[.35,.28,.21],ang);m.box(xx,y,zz,.07,.07,.085,dark,ang);}
+   m.ellipsoid(x,y+.48,z,.19,.24,.40,ang,fur,9);let [nx,nz]=off(0,.29);m.ellipsoid(nx,y+.68,nz,.115,.25,.15,ang,fur,7);let [xx,zz]=off(0,.40);m.ellipsoid(xx,y+.88,zz,.13,.13,.17,ang,[.65,.45,.30],7);for(let k of [-1,1]){let [ex,ez]=off(k*.14,.42);m.ellipsoid(ex,y+.96,ez,.10,.035,.065,ang,[.74,.54,.36],6);let [ax,az]=off(k*.075,.31);m.box(ax,y+.96,az,.025,.17,.027,[.59,.48,.34],ang);m.box(ax+k*.045,y+1.07,az,.10,.025,.025,[.59,.48,.34],ang);}return;}
+ if(kind==="gull"){let altitude=(a.mode==="Watching fish"?1.05:2.1)+.30*Math.sin(t*.8+x);y=Math.max(y,.08)+altitude;let [fx,fz]=off(0,.21),[tx,tz]=off(0,-.28),body=[.94,.93,.85],gray=[.67,.73,.74],flap=.19+.26*Math.sin(t*7+x);m.ellipsoid(x,y,z,.09,.09,.25,ang,body,7);m.orb(fx,y-.025,fz,.085,.16,body,7);let [bx,bz]=off(0,.33);m.tri([fx,y+.02,fz],[bx,y+.02,bz],[fx,y-.035,fz],[.84,.56,.16]);for(let k of [-1,1]){let [wx,wz]=off(k*.43,-.04),[ix,iz]=off(k*.23,.09),[ex,ez]=off(k*.65,-.14);m.tri([x,y,z],[wx,y+flap,wz],[ix,y+.03,iz],gray);m.tri([wx,y+flap,wz],[ex,y+flap*.65,ez],[ix,y+.03,iz],dark);m.tri([x,y,z],[tx,y-.01,tz],[wx,y+flap,wz],body);}return;}
+ if(kind==="butterfly"){y+=.44+.15*Math.sin(t*5+x);let wing=.10*Math.sin(t*13);for(let k of [-1,1]){let [wx,wz]=off(k*.16,0),[fx,fz]=off(k*.075,.08);m.tri([x,y,z],[wx,y+Math.abs(wing),wz],[fx,y+.02,fz],x>0?[.91,.69,.28]:[.87,.79,.51]);}return;}
+ if(kind==="fish"){for(let i=0;i<5;i++){let [xx,zz]=off(((i%3)-1)*.22,Math.floor(i/3)*.30-.28);if(T.sample(h,xx,zz)>=1)continue;let w=.06*Math.sin(t*5+i),[fx,fz]=[xx+sn*.17,zz+cs*.17],tx=xx-sn*.14,tz=zz-cs*.14,col=[.16,.35,.37];m.tri([fx,.032,fz],[xx+cs*.067,.035,zz-sn*.067],[tx,.03,tz],col);m.tri([fx,.032,fz],[tx,.03,tz],[xx-cs*.067,.035,zz+sn*.067],[.30,.51,.49]);m.tri([tx,.03,tz],[tx-sn*.1+cs*(.065+w),.03,tz-cs*.1-sn*.065],[tx-sn*.1-cs*(.065-w),.03,tz-cs*.1+sn*.065],col);}return;}
+ if(kind==="seal"){let swimming=v<1,y0=swimming?.035:y+.12;let col=[.42,.48,.49];m.ellipsoid(x,y0+.08,z,.22,.13,.45,ang,col,8);let [xx,zz]=off(0,.31);m.ellipsoid(xx,y0+.13,zz,.14,.13,.17,ang,[.53,.55,.52],7);for(let k of [-1,1]){let [fx,fz]=off(k*.22,.07);m.ellipsoid(fx,y0+.02,fz,.19,.035,.085,ang+k*.5,col,6);}let [tx,tz]=off(0,-.43);m.ellipsoid(tx,y0+.02,tz,.18,.03,.13,ang,col,6);return;}
 }
-
+function adventureArt(m,life,h){
+ const a=life.adventure;if(!a)return;for(let animal of a.animals||[])wildlife(m,animal,life,h);
+ if(a.pet&&life.dry(a.pet.x,a.pet.z))wildlife(m,{...a.pet,kind:"hare"},life,h);
+ if(a.camp&&life.dry(a.camp.x,a.camp.z)){let {x,z}=a.camp,y=T.height(T.sample(h,x,z)),roof=[.72,.54,.32],e=[x-.6,y,z-.48],f=[x+.6,y,z-.48],g=[x-.6,y,z+.48],j=[x+.6,y,z+.48],k=[x,y+.95,z-.48],l=[x,y+.95,z+.48];m.quad(e,k,l,g,roof);m.quad(k,f,j,l,[.86,.70,.45]);m.tri(e,f,k,[.92,.86,.73]);m.tri(g,l,j,[.53,.36,.22]);for(let i=0;i<8;i++){let t=i*Math.PI/4;m.orb(x+1+Math.cos(t)*.25,y,z+Math.sin(t)*.25,.09,.10,[.52,.53,.48],6);}if(!a.weather.rain){m.cone(x+1,y+.04,z,.16,.27+Math.sin(life.clock*10)*.07,0,[.93,.42,.13],7);}}
+ // Chimney wisps indicate inhabited houses, rather than decorative buildings.
+ if(!a.weather.rain)for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let y=T.height(T.sample(h,b.x,b.z));for(let i=0;i<3;i++){let f=(life.clock*.28+i/3)%1;m.ellipsoid(b.x+.28+f*.34,y+1.2+f*.72,b.z-.16+f*.12,.06+f*.09,.07+f*.07,.06+f*.09,0,[.73+f*.12,.76+f*.10,.74+f*.09],6);}}
+}
 // Expedition objects are formed from the same low-poly geometry vocabulary.
 function fieldSites(sites,h,notes=[]){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);
   if(s.kind==="basalt"){for(let i=0;i<8;i++){let a=i*2.4,r=.38+(i%3)*.22,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)<1)continue;m.cone(xx,yy,zz,.22+(i%3)*.04,.57+(i%4)*.25,.20,[.40+(i%3)*.025,.39,.36],6,.2);}}

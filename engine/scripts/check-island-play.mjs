@@ -1,6 +1,6 @@
 /* Real Chromium touch smoke test for the static Island Studio build. */
 import {spawn} from 'node:child_process';
-import {mkdtemp,rm,readFile,stat} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,stat,mkdir,writeFile} from 'node:fs/promises';
 import {createServer} from 'node:http';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
@@ -51,6 +51,16 @@ try{
     console.log('Island state:',state);assert.equal(state?.error,null);assert.equal(state?.play,true);assert.equal(state?.saved,true);
   }
   await open();
+  // Capture the actual exported scene for visual review (synthetic browser profile, no user data).
+  await mkdir('artifacts',{recursive:true});
+  await pause(1100);
+  const play=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
+  await writeFile('artifacts/island-play.jpg',Buffer.from(play.data,'base64'));
+  await evaluate("document.querySelector('#home').click()");await pause(1100);
+  const overview=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
+  await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
+  const fauna=await evaluate("JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.adventure.animals.length");
+  console.log('Live world population:',fauna);assert.ok(fauna>8);
   // First ensure the genuine home terrain initializes, then use level ground for a deterministic touch test.
   const fixture=await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const key='parc.mindatlas.studio.terrain.v1',s=JSON.parse(localStorage.getItem(key));if(!s)return;s.h=s.h.map(()=>3.25);s.trees=[];s.life.adventure=null;localStorage.setItem(key,JSON.stringify(s));})()`});
   await open();await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:fixture.identifier});
