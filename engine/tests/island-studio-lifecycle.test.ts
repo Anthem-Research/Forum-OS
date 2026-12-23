@@ -19,7 +19,7 @@ class Events {
   }
 }
 
-function launch(storage = new Map<string, string>()) {
+function launch(storage = new Map<string, string>(), query = "") {
   const gl = new Proxy({}, {
     get(_target, name) {
       if (typeof name === "string" && /^[A-Z_0-9]+$/.test(name)) return 1;
@@ -30,7 +30,10 @@ function launch(storage = new Map<string, string>()) {
   });
   class Element extends Events {
     width = 800; height = 700; clientWidth = 800; clientHeight = 700;
-    style = {}; textContent = ""; hidden = true; disabled = false;
+    style = {}; textContent = ""; hidden = true; disabled = false; value = "";
+    children: Element[] = [];
+    replaceChildren() { this.children = []; }
+    append(...children: Element[]) { this.children.push(...children); }
     attrs = new Map<string, string>();
     captured = new Set<number>();
     classList = { toggle() {} };
@@ -51,20 +54,20 @@ function launch(storage = new Map<string, string>()) {
     if (!elements.has(id)) elements.set(id, new Element());
     return elements.get(id)!;
   };
-  const document = Object.assign(new Events(), { hidden: false, getElementById: get, querySelectorAll: () => [] });
+  const document = Object.assign(new Events(), { hidden: false, getElementById: get, createElement: () => new Element(), querySelectorAll: () => [] });
   const window = new Events();
   const timers = new Map<number, () => void>();
   let timer = 0;
   let nextFrame: ((time: number) => void) | undefined;
   const context = createContext({
-    document, window, console, devicePixelRatio: 1,
+    document, window, console, devicePixelRatio: 1, location: { search: query }, URLSearchParams,
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) },
     setTimeout: (fn: () => void) => { timers.set(++timer, fn); return timer; },
     clearTimeout: (id: number) => timers.delete(id),
     requestAnimationFrame: (fn: (time: number) => void) => { nextFrame = fn; return 1; }, cancelAnimationFrame() {},
   });
   const script = (name: string) => runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
-  for (const name of ["botany.js", "world-design.js"]) script("design-engine/" + name);
+  for (const name of ["botany.js", "species.js", "world-design.js", "drawing-analysis.js"]) script("design-engine/" + name);
   for (const name of ["terrain.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
 
   // Observe actual terrain and settlers through the existing life bridge.
@@ -86,7 +89,7 @@ function launch(storage = new Map<string, string>()) {
   const visibility = (hidden: boolean) => { document.hidden = hidden; document.emit("visibilitychange"); };
   const read = () => JSON.parse(storage.get(key)!);
   const terrain = () => Array.from(bridge.heights(), h => Math.round(h * 10000) / 10000);
-  return { storage, canvas, timers, touch, visibility, window, read, terrain, life, refreshes: () => refreshes, render: (now: number) => { assert.ok(nextFrame); nextFrame(now); } };
+  return { storage, canvas, timers, touch, visibility, window, read, terrain, life, get, design: context.SpeciesLibrary, refreshes: () => refreshes, render: (now: number) => { assert.ok(nextFrame); nextFrame(now); } };
 }
 
 describe("Island Studio background persistence", () => {
@@ -149,5 +152,30 @@ describe("Island Studio background persistence", () => {
     app.touch("pointerdown", 3, 400, 350);
     app.touch("pointermove", 3, 430, 350);
     assert.notDeepEqual(app.terrain(), ridge);
+  });
+  it("plants a published species, embeds its parameters in the island save, and restores it without the separate library", { timeout: 20_000 }, () => {
+    const before = launch();
+    const design = before.design.make({ name: "Atlas tree", leaf: "#c94f62", bark: "#594124", params: { seed: 843, form: "coastal", points: 200, shape: { width: 1.18, base: .32, lean: .4, depth: .85, bands: [.3,.7,1,.9,.7,.4,.2] } } });
+    const storageAPI = { getItem: (k: string) => before.storage.get(k) ?? null, setItem: (k: string, v: string) => before.storage.set(k, v) };
+    before.design.publish(storageAPI, design);
+    const old = before.read();
+    old.h = old.h.map(() => 3.25);
+    old.trees = [];
+    before.storage.set(key, JSON.stringify(old));
+    const app = launch(before.storage, "?species=" + design.id);
+    assert.equal(app.get("species-select").value, design.id);
+    assert.equal(app.get("species-picker").hidden, false);
+    app.touch("pointerdown", 1, 400, 350);
+    app.touch("pointermove", 1, 440, 360);
+    app.visibility(true);
+    const stored = app.read();
+    assert.ok(stored.trees.length > 0);
+    assert.ok(stored.trees.every((t: [number,number,number,number,string]) => t[4] === design.id));
+    assert.deepEqual(stored.species, [JSON.parse(JSON.stringify(design))]);
+    before.storage.delete(before.design.KEY);
+    const reopened = launch(before.storage);
+    assert.deepEqual(reopened.read().trees, stored.trees);
+    assert.deepEqual(reopened.read().species, stored.species);
+    reopened.render(100);
   });
 });

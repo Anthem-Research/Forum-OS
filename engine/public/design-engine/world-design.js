@@ -101,11 +101,21 @@ function combine(instances){
   return {p,n,c,l};
 }
 
-const trees=new Map();
-function botanicalTemplate(form,variant,detail=true){
-  const key=form+":"+variant+":"+detail;
+const trees=new Map(),speciesGraphs=new Map();
+function botanicalTemplate(form,variant,detail=true,species=null){
+  const key=species?"custom:"+species.id+":"+detail:form+":"+variant+":"+detail;
   if(trees.has(key))return trees.get(key);
-  const rand=B.random(seedOf(key)), graph=B.generate({form,seed:seedOf(form+":"+variant),points:detail?88:52,step:.40,influence:2.4,kill:.58,wind:form==="coastal"?.11:0,maxNodes:480,iterations:96});
+  let graph,rand;
+  if(species){
+    form=species.params.form;
+    if(!speciesGraphs.has(species.id)){
+      if(speciesGraphs.size>=32)speciesGraphs.delete(speciesGraphs.keys().next().value);
+      speciesGraphs.set(species.id,B.generate(species.params));
+    }
+    graph=speciesGraphs.get(species.id);rand=B.random(seedOf(JSON.stringify(species.params)+":"+detail));
+  }else{
+    rand=B.random(seedOf(key));graph=B.generate({form,seed:seedOf(form+":"+variant),points:detail?88:52,step:.40,influence:2.4,kill:.58,wind:form==="coastal"?.11:0,maxNodes:480,iterations:96});
+  }
   const nodes=graph.nodes,h=Math.max(graph.metrics.height,.5), toWorld=p=>p.map(v=>v/h);
   const tips=nodes.map((v,i)=>({v,i})).filter(n=>n.v.p[1]>h*.31&&(!n.v.children||(detail&&n.v.children>1&&n.v.p[1]>h*.43)));
   // Add internal branch forks as foliage-bearing sites; a botanical crown is not a collection of isolated end caps.
@@ -113,7 +123,7 @@ function botanicalTemplate(form,variant,detail=true){
   const selected=[];
   if(tips.length){
     selected.push(tips.reduce((a,b)=>a.v.p[1]>b.v.p[1]?a:b));
-    while(selected.length<Math.min(detail?23:8,tips.length)){
+    while(selected.length<Math.min(species?(detail?21:6):(detail?23:8),tips.length)){
       let best=null,d=-1;
       for(let tip of tips){
         if(selected.includes(tip))continue;
@@ -128,17 +138,17 @@ function botanicalTemplate(form,variant,detail=true){
   const count=nodes.map(()=>0);
   for(let i of used)if(i>0)count[nodes[i].parent]++;
   const important=i=>i===0||count[i]!==1;
-  const m=meshBuilder(), wood=palette.bark;
+  const m=meshBuilder(), wood=species?root.SpeciesLibrary.rgb(species.bark):palette.bark, stride=species?(detail?Math.max(5,Math.ceil(graph.metrics.nodes/150)):Math.max(10,Math.ceil(graph.metrics.nodes/55))):3;
   for(let i of used){
     if(i===0)continue;
     let a=nodes[i],j=a.parent;
-    if(!important(i)&&!selected.some(t=>t.i===i)&&i%3!==0)continue;
-    while(j>0&&!important(j)&&!selected.some(t=>t.i===j)&&j%3!==0)j=nodes[j].parent;
+    if(!important(i)&&!selected.some(t=>t.i===i)&&i%stride!==0)continue;
+    while(j>0&&!important(j)&&!selected.some(t=>t.i===j)&&j%stride!==0)j=nodes[j].parent;
     if(j===i)continue;
     const r=node=>Math.max(.003,node.radius/h*1.9);
     m.tube(toWorld(nodes[j].p),toWorld(a.p),r(nodes[j]),r(a),wood,detail?5:4);
   }
-  const shades=palette[form];
+  const shades=species?[scale(root.SpeciesLibrary.rgb(species.leaf),.72),root.SpeciesLibrary.rgb(species.leaf),scale(root.SpeciesLibrary.rgb(species.leaf),1.18)]:palette[form];
   selected.sort((a,b)=>a.v.p[1]-b.v.p[1]);
   for(let tip of selected){
     let pos=toWorld(tip.v.p), level=pos[1],
@@ -162,15 +172,16 @@ function botanicalTemplate(form,variant,detail=true){
       if(detail&&j%3!==1)m.line(a,b);
     }
   }
-  const result=m.out();trees.set(key,result);return result;
+  const result=m.out();if(trees.size>=104)trees.delete(trees.keys().next().value);trees.set(key,result);return result;
 }
-function forest(T,h,positions,nodes=[]){
-  const out=[],dense=positions.length>120;
+function speciesTemplate(species,detail=true){if(!species||!root.SpeciesLibrary?.valid(species))throw Error("Invalid species design");return botanicalTemplate(species.params.form,0,detail,species);}
+function forest(T,h,positions,nodes=[],registry={}){
+  const out=[],dense=positions.length>120,customDense=positions.filter(p=>p[4]).length>60;
   // Bounded models, reused across individuals; no per-frame space-colonisation.
-  for(let [x,z,s,v] of positions){
+  for(let [x,z,s,v,id] of positions){
     if(!treeSite(T,h,x,z))continue;
-    const env=environment(T,h,x,z,nodes),form=treeForm(env,v),
-      variant=Math.floor(clamp(v,0,.99999)*5),mesh=botanicalTemplate(form,variant,!dense),
+    const env=environment(T,h,x,z,nodes),species=id&&registry[id],form=species?species.params.form:treeForm(env,v),
+      variant=Math.floor(clamp(v,0,.99999)*5),mesh=species?botanicalTemplate(form,0,!dense&&!customDense,species):botanicalTemplate(form,variant,!dense),
       height=(form==="conifer"?1.85:form==="coastal"?1.33:1.62)*clamp(s,.35,2.1)*(.83+.29*env.moisture-.09*env.exposure),
       y=T.height(T.sample(h,x,z));
     out.push(instance(mesh,x,y,z,height,v*TAU,1,.96+.08*env.moisture));
@@ -253,5 +264,5 @@ function paths(T,h,life){
   return m.out();
 }
 
-root.WorldDesign={version:"0.3.0",palette,landform,material,environment,treeSite,treeForm,meshBuilder,instance,combine,botanicalTemplate,forest,houseTemplate,buildings,chooseFacing,siteScore,berryRate,paths};
+root.WorldDesign={version:"0.4.0",palette,landform,material,environment,treeSite,treeForm,meshBuilder,instance,combine,botanicalTemplate,speciesTemplate,forest,houseTemplate,buildings,chooseFacing,siteScore,berryRate,paths};
 })(globalThis);

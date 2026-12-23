@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f5f3eb">
+<title>PARC — Drawing studio</title>
+<link rel="stylesheet" href="drawing.css?v=1">
+</head>
+<body>
+<div class="shell">
+<header><a class="brand" href="index.html"><strong>PARC</strong><span>Procedural design engine</span></a><nav><a href="index.html">Botanical laboratory</a><a href="../mind-atlas-studio/">Island Studio</a></nav></header>
+<main>
+  <div class="intro"><h1>Drawing studio</h1><p>Draw a tree on plain paper. Photograph the whole tree, including the trunk. Interpret its form, then publish your own species.</p></div>
+  <div class="layout">
+    <section class="workspace">
+      <div class="panels">
+        <section class="plate">
+          <div class="plate-heading"><h2>Drawing</h2><label class="small-button upload">Choose photo<input id="photo" type="file" accept="image/*"></label></div>
+          <div class="paper" id="source-plate">
+            <div id="empty-source"><span class="drawing-icon" aria-hidden="true">✎</span><strong>Upload a tree drawing</strong><p>Camera or gallery</p></div>
+            <canvas id="source" hidden aria-label="Your drawing and detected tree outline"></canvas>
+          </div>
+          <p class="note" id="photo-caption">Photos stay on this device. Only the design parameters are saved.</p>
+          <p class="status" id="photo-status" role="status"></p>
+        </section>
+        <section class="plate">
+          <div class="plate-heading"><h2>Game specimen</h2><span id="mesh-label" class="muted">—</span></div>
+          <div class="paper model"><canvas id="preview" aria-label="Rotatable three dimensional generated tree"></canvas></div>
+          <div class="preview-tools"><span class="muted">Drag to rotate</span><button id="rotate" class="small-button">Rotate</button></div>
+        </section>
+      </div>
+      <div class="library">
+        <div class="plate-heading"><h2>Published species</h2><label class="small-button upload">Import species<input id="import" type="file" accept=".json,application/json"></label></div>
+        <div id="species-list" class="species-list"></div>
+        <p id="library-status" class="status" role="status"></p>
+      </div>
+    </section>
+    <aside>
+      <h2>Design</h2>
+      <label for="name" class="field-label">Species name</label><input id="name" maxlength="36" value="My tree" type="text" autocomplete="off">
+      <fieldset><legend>Crown form</legend><div class="form-options">
+        <label><input type="radio" name="form" value="broadleaf" checked><span>Broadleaf</span></label>
+        <label><input type="radio" name="form" value="conifer"><span>Conifer</span></label>
+        <label><input type="radio" name="form" value="coastal"><span>Coastal</span></label>
+      </div></fieldset>
+      <div class="field"><label for="width">Crown width <output id="width-out"></output></label><input id="width" type="range" min=".55" max="1.8" step="any" value="1"></div>
+      <div class="field"><label for="base">Trunk height <output id="base-out"></output></label><input id="base" type="range" min=".12" max=".60" step="any" value=".28"></div>
+      <div class="field"><label for="lean">Lean <output id="lean-out"></output></label><input id="lean" type="range" min="-.85" max=".85" step="any" value="0"></div>
+      <div class="field"><label for="depth">Crown depth <output id="depth-out"></output></label><input id="depth" type="range" min=".45" max="1.20" step="any" value=".83"></div>
+      <div class="colours"><label>Leaves <input id="leaf" type="color" value="#789651"></label><label>Bark <input id="bark" type="color" value="#80664c"></label></div>
+      <details><summary>Growth parameters</summary>
+        <div class="field"><label for="points">Attraction points <output id="points-out"></output></label><input id="points" type="range" min="20" max="1200" step="1" value="450"></div>
+        <label for="seed" class="field-label">Seed</label><input id="seed" type="number" min="0" max="4294967295" step="1" value="42">
+      </details>
+      <div class="actions"><button id="generate" class="secondary">Generate specimen</button><button id="publish" class="primary" disabled>Publish to Island Studio</button></div>
+      <p id="design-status" class="status" role="status"></p>
+      <a id="play" class="primary link" href="../mind-atlas-studio/" hidden>Plant in Island Studio</a>
+      <button id="export" class="small-button" disabled>Export species file</button>
+      <p class="note">The preview uses the same generated geometry as the game. The forest renderer simplifies dense groups. Depth is inferred, not reconstructed from a single photo.</p>
+    </aside>
+  </div>
+</main>
+</div>
+<script src="botany.js?v=4"></script>
+<script src="species.js?v=1"></script>
+<script src="world-design.js?v=4"></script>
+<script src="drawing-analysis.js?v=1"></script>
+<script src="drawing-ui.js?v=1"></script>
+</body>
+</html>

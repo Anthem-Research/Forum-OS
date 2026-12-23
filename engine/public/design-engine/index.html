@@ -19,13 +19,13 @@ footer{border-top:1px solid var(--rule);padding:14px 0 20px;font-size:11px;color
 </style>
 </head>
 <body><div class="shell">
-<header><div class="brand"><strong>PARC</strong><span>Procedural design engine</span></div><span class="version">BOT–001 / 0.2</span></header>
+<header><div class="brand"><strong>PARC</strong><span>Procedural design engine</span></div><a href="drawing.html" class="small-button" style="text-decoration:none">Drawing studio</a></header>
 <main><section>
 <div class="title-row"><div><h1>Botanical studies</h1><div class="sub" id="specimen-label">Broadleaf · Seed 42</div></div></div>
 <div class="modes"><button data-mode="illustration" aria-pressed="true">Illustration</button><button data-mode="structure" aria-pressed="false">Branch structure</button><button data-mode="points" aria-pressed="false">Growth field</button></div>
 <div class="plate"><canvas id="view" aria-label="Rotatable procedural botanical specimen"></canvas><span class="plate-note">Drag to rotate</span><div class="plate-tools"><button id="base" class="small-button" aria-pressed="true">Terrain</button><button id="rotate" class="small-button">Rotate 45°</button></div></div>
 <div class="metrics"><div><strong id="nodes">—</strong><span>Nodes</span></div><div><strong id="tips">—</strong><span>Branch tips</span></div><div><strong id="height">—</strong><span>Height</span></div><div><strong id="coverage">—</strong><span>Crown coverage</span></div></div>
-<div class="results"><p id="status" role="status"></p><div class="exports"><button class="small-button" id="save">JSON</button><button class="small-button" id="svg">SVG</button><button class="small-button" id="png">PNG</button></div></div>
+<div class="results"><p id="status" role="status"></p><div class="exports"><button class="small-button" id="save">JSON</button><button class="small-button" id="svg">SVG</button><button class="small-button" id="png">PNG</button><button class="small-button" id="publish-specimen">Publish specimen</button></div></div>
 </section><aside>
 <h2>Specimen</h2>
 <div class="group"><p class="group-title">Crown profile</p><div class="choices" role="group" aria-label="Crown profile"><button type="button" data-form="broadleaf" aria-pressed="true">Broadleaf</button><button type="button" data-form="conifer" aria-pressed="false">Conifer</button><button type="button" data-form="coastal" aria-pressed="false">Coastal</button></div></div>
@@ -36,8 +36,8 @@ footer{border-top:1px solid var(--rule);padding:14px 0 20px;font-size:11px;color
 </aside></main>
 <footer><span>Space colonization · Runions, Lane & Prusinkiewicz, 2007</span><span>Seeded morphology · Original vector illustration · <a href="../mind-atlas-studio/" style="color:inherit">Island Studio</a></span></footer>
 </div>
-<script src="botany.js?v=3"></script>
-<script src="world-design.js?v=3"></script>
+<script src="botany.js?v=4"></script>
+<script src="species.js?v=1"></script><script src="world-design.js?v=4"></script>
 <script>/* Original procedural ink-and-colour renderer. Geometry stays independent of BOT-001. */
 (function(root){'use strict';
 const B=root.Botany || (typeof require==='function' && require('./botany.js'));
@@ -187,6 +187,7 @@ function filename(){return 'BOT-001-'+specimen.parameters.form+'-'+specimen.para
 $('save').onclick=()=>download(filename()+'.json',JSON.stringify(specimen,null,2),'application/json');
 $('svg').onclick=()=>download(filename()+'.svg',I.svg(scene(1200,1200),1200,1200,base?I.paper:null),'image/svg+xml');
 $('png').onclick=()=>{let out=document.createElement('canvas');out.width=out.height=1440;let c=out.getContext('2d');if(base){c.fillStyle=I.paper;c.fillRect(0,0,1440,1440);}I.paint(c,scene(1440,1440));out.toBlob(blob=>{if(blob)download(filename()+'.png',blob,'image/png');});};
+$('publish-specimen').onclick=()=>{if(!specimen)return;try{const p=specimen.parameters,s=globalThis.SpeciesLibrary;sessionStorage.setItem(s.DRAFT,JSON.stringify({name:p.form.charAt(0).toUpperCase()+p.form.slice(1)+' '+p.seed,params:p,leaf:I.schemes[p.form].leaf[2],bark:'#80664c'}));location.href='drawing.html';}catch(e){$('status').textContent='Could not transfer specimen: '+e.message;}};
 $('grow').onclick=generate;$('next').onclick=()=>{$('seed').value=(Number($('seed').value)+1)>>>0;generate();};
 $('reset').onclick=()=>{for(let [k] of fields){$(k).value=B.defaults[k];$(k+'-value').textContent=$(k).value;}selectForm(B.defaults.form);$('seed').value=B.defaults.seed;angle=.76;generate();};
 $('rotate').onclick=()=>{angle+=Math.PI/4;draw();};$('base').onclick=()=>{base=!base;$('base').setAttribute('aria-pressed',String(base));draw();};
@@ -194,3 +195,4 @@ for(let b of document.querySelectorAll('[data-form]'))b.onclick=()=>{selectForm(
 for(let b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;for(let x of document.querySelectorAll('[data-mode]'))x.setAttribute('aria-pressed',String(x===b));draw();};
 canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)*.012;drag=e.clientX;cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}};canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>drag=null;window.addEventListener('resize',draw);generate();
 </script></body></html>
+
