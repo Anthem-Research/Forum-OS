@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PARC — Botanical studies</title>
+<style>
+:root{--paper:#f5f3eb;--ink:#303c32;--muted:#72796c;--rule:#d8d9cd;--accent:#405843;--panel:#eeeee5}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px/1.45 system-ui,sans-serif}button,input,select{font:inherit;color:inherit}button{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #65835d;outline-offset:3px}
+.shell{max-width:1540px;margin:auto;padding:0 38px}header{height:86px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--rule)}.brand{display:flex;gap:18px;align-items:center}.brand strong{font-size:17px;letter-spacing:.16em;font-weight:650}.brand span{font-size:13px;color:var(--muted);border-left:1px solid var(--rule);padding-left:18px}.version{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,1fr) 290px;gap:38px;padding:32px 0 24px}
+section{min-width:0}.title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:17px}h1{font:normal 37px/1.1 Georgia,serif;letter-spacing:-.04em;margin:0}h2{font:normal 21px Georgia,serif;margin:0 0 20px}.sub{font-size:12px;color:var(--muted);margin-top:6px}
+.modes{display:flex;gap:20px;border-bottom:1px solid var(--rule);align-items:center;overflow-x:auto;white-space:nowrap}.modes button{background:none;border:0;border-bottom:2px solid transparent;padding:12px 0 10px;color:var(--muted);font-size:13px}.modes button[aria-pressed=true]{border-bottom-color:var(--accent);color:var(--ink);font-weight:600}
+.plate{position:relative;min-height:330px;background:var(--paper);border-bottom:1px solid var(--rule)}canvas{width:100%;height:clamp(380px,57vh,720px);display:block;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}.plate-tools{position:absolute;right:0;bottom:12px;display:flex;gap:6px}.small-button{border:1px solid var(--rule);border-radius:3px;background:var(--paper);padding:7px 10px;font-size:12px}.plate-tools button[aria-pressed=true]{background:#e2e8da;border-color:#8d9b83}.plate-note{position:absolute;left:0;bottom:18px;font-size:11px;color:var(--muted);pointer-events:none}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;padding:19px 0 14px}.metrics strong{font:normal 25px Georgia,serif;display:block;letter-spacing:-.04em}.metrics span{font-size:11px;color:var(--muted)}.results{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}#status{font-size:11px;color:var(--muted);margin:0}.exports{display:flex;gap:6px;flex-wrap:wrap}
+aside{border-left:1px solid var(--rule);padding:2px 0 0 26px;min-width:0}.group{padding:19px 0;border-top:1px solid var(--rule)}.group:first-of-type{border:0;padding-top:0}.group-title{font-size:11px;font-weight:600;color:var(--muted);margin:0 0 10px}.choices{display:grid;gap:5px}.choices button{background:transparent;border:1px solid var(--rule);text-align:left;padding:9px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;border-radius:3px;font-size:13px}.choices button[aria-pressed=true]{background:#e1e6d9;border-color:#8d9b83;color:#344c33}.choices button::after{content:' ';width:7px;height:7px;border-radius:50%;border:1px solid #a3aa9b}.choices button[aria-pressed=true]::after{background:var(--accent);border-color:var(--accent)}label{display:block;font-size:12px}.seedrow{display:flex;gap:6px;margin-top:6px}input[type=number]{width:100%;min-width:0;padding:8px 10px;border:1px solid var(--rule);background:#faf9f3;border-radius:3px;font-variant-numeric:tabular-nums}.field{margin:0 0 14px}.field:last-child{margin-bottom:0}.field label{display:flex;justify-content:space-between;gap:5px}.field output{color:var(--muted);font-variant-numeric:tabular-nums}.field input{display:block;width:100%;margin:8px 0 0;accent-color:var(--accent);height:14px}.actions{display:grid;grid-template-columns:1fr auto;gap:8px}.primary{border:1px solid var(--accent);background:var(--accent);color:#fff;border-radius:3px;padding:10px 14px}.reset{border:1px solid var(--rule);background:transparent;border-radius:3px;padding:10px}.note{font-size:11px;color:var(--muted);line-height:1.6;margin:12px 0 0}
+footer{border-top:1px solid var(--rule);padding:14px 0 20px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap}
+@media(max-width:950px){.shell{padding:0 24px}main{grid-template-columns:minmax(0,1fr) 250px;gap:20px}aside{padding-left:20px}h1{font-size:32px}.plate-note{display:none}}
+@media(max-width:700px){.shell{padding:0 16px}header{height:58px}.brand{gap:10px}.brand span{padding-left:10px;font-size:11px}.version{font-size:10px}main{grid-template-columns:1fr;gap:28px;padding:22px 0}aside{border-left:0;border-top:1px solid var(--rule);padding:20px 0 0}.choices{grid-template-columns:repeat(3,minmax(0,1fr))}.choices button{padding:8px;font-size:12px}.choices button::after{display:none}.metrics strong{font-size:23px}canvas{height:clamp(330px,52vh,500px)}.modes{gap:16px}.modes button{font-size:12px}.title-row{margin-bottom:9px}.group{padding:16px 0}}
+</style>
+</head>
+<body><div class="shell">
+<header><div class="brand"><strong>PARC</strong><span>Procedural design engine</span></div><span class="version">BOT–001 / 0.2</span></header>
+<main><section>
+<div class="title-row"><div><h1>Botanical studies</h1><div class="sub" id="specimen-label">Broadleaf · Seed 42</div></div></div>
+<div class="modes"><button data-mode="illustration" aria-pressed="true">Illustration</button><button data-mode="structure" aria-pressed="false">Branch structure</button><button data-mode="points" aria-pressed="false">Growth field</button></div>
+<div class="plate"><canvas id="view" aria-label="Rotatable procedural botanical specimen"></canvas><span class="plate-note">Drag to rotate</span><div class="plate-tools"><button id="base" class="small-button" aria-pressed="true">Terrain</button><button id="rotate" class="small-button">Rotate 45°</button></div></div>
+<div class="metrics"><div><strong id="nodes">—</strong><span>Nodes</span></div><div><strong id="tips">—</strong><span>Branch tips</span></div><div><strong id="height">—</strong><span>Height</span></div><div><strong id="coverage">—</strong><span>Crown coverage</span></div></div>
+<div class="results"><p id="status" role="status"></p><div class="exports"><button class="small-button" id="save">JSON</button><button class="small-button" id="svg">SVG</button><button class="small-button" id="png">PNG</button></div></div>
+</section><aside>
+<h2>Specimen</h2>
+<div class="group"><p class="group-title">Crown profile</p><div class="choices" role="group" aria-label="Crown profile"><button type="button" data-form="broadleaf" aria-pressed="true">Broadleaf</button><button type="button" data-form="conifer" aria-pressed="false">Conifer</button><button type="button" data-form="coastal" aria-pressed="false">Coastal</button></div></div>
+<div class="group"><label for="seed">Seed</label><div class="seedrow"><input type="number" min="0" max="4294967295" id="seed" value="42"><button class="small-button" id="next">Next</button></div></div>
+<div class="group"><p class="group-title">Growth parameters</p><div id="sliders"></div></div>
+<div class="actions"><button class="primary" id="grow">Generate specimen</button><button id="reset" class="reset">Reset</button></div>
+<p class="note">Crown envelopes are stylised rather than calibrated species models. Changes to growth parameters take effect when generated.</p>
+</aside></main>
+<footer><span>Space colonization · Runions, Lane & Prusinkiewicz, 2007</span><span>Seeded morphology · Original vector illustration</span></footer>
+</div>
+<script>/* BOT-001 v0.1: original implementation of space colonization. */
+(function(root){'use strict';
+const defaults={seed:42,form:'broadleaf',points:600,influence:1.9,kill:.28,step:.19,wind:0,up:.08,exponent:2.35,iterations:180,maxNodes:8000};
+const forms={broadleaf:{height:7,radius:3,base:2},conifer:{height:9,radius:2.6,base:1.2},coastal:{height:5,radius:3.4,base:1.5}};
+function random(seed){let a=seed>>>0;return()=>{a=(a+0x6D2B79F5)>>>0;let t=Math.imul(a^(a>>>15),a|1);t^=t+Math.imul(t^(t>>>7),t|61);return ((t^(t>>>14))>>>0)/4294967296;};}
+const dist2=(a,b)=>(a[0]-b[0])**2+(a[1]-b[1])**2+(a[2]-b[2])**2;
+const unit=a=>{const l=Math.hypot(...a);return l>1e-10?a.map(v=>v/l):null;};
+function config(input={}){let p={...defaults,...input};if(!Object.hasOwn(forms,p.form))throw Error('Unknown form');for(let [k,a,b] of [['seed',0,4294967295],['points',20,2000],['influence',.4,5],['kill',.1,1],['step',.05,.5],['wind',-.35,.35],['up',-.2,.3],['exponent',2,3],['iterations',1,250],['maxNodes',20,12000]])if(!Number.isFinite(p[k])||p[k]<a||p[k]>b)throw Error('Out of range: '+k);for(let k of ['seed','points','iterations','maxNodes'])if(!Number.isInteger(p[k]))throw Error('Integer required: '+k);if(p.kill>=p.influence||p.step>2*p.kill)throw Error('Require kill < influence and step <= 2 × kill');return p;}
+function crown(p){const f=forms[p.form],r=random(p.seed),out=[];while(out.length<p.points){let t=r(),y=f.base+t*(f.height-f.base),a=r()*Math.PI*2,rr=Math.sqrt(r()),profile=p.form==='conifer'?(1-t)*.96+.04:Math.pow(Math.sin(Math.PI*t),p.form==='coastal'?.48:.65),radius=f.radius*profile;out.push([Math.cos(a)*rr*radius+(p.form==='coastal'?t*t*1.2:0),y,Math.sin(a)*rr*radius]);}return out;}
+function generate(input={}){let p=config(input),attractors=crown(p),active=attractors.slice(),nodes=[{p:[0,0,0],parent:-1,birth:0}],reason='iteration-limit',iterations=0;let di2=p.influence**2,dk2=p.kill**2;
+// Spatial hash: only cells within the influence radius need searching.
+const cell=p.influence,map=new Map(),coord=v=>v.map(x=>Math.floor(x/cell)),key=v=>v.join(',');function add(v,parent,birth){let i=nodes.length;nodes.push({p:v,parent,birth});let k=key(coord(v));if(!map.has(k))map.set(k,[]);map.get(k).push(i);return i;}map.set(key(coord(nodes[0].p)),[0]);
+function nearest(s){let [x,y,z]=coord(s),best=-1,d=di2;for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++)for(let k=-1;k<=1;k++)for(let idx of map.get(key([x+i,y+j,z+k]))||[]){let dd=dist2(s,nodes[idx].p);if(dd<d||(dd===d&&idx<best)){best=idx;d=dd;}}return [best,d];}
+// Bootstrap a trunk until at least one attractor can influence it.
+while(!active.some(s=>nearest(s)[0]>=0)&&nodes.length<p.maxNodes&&nodes.at(-1).p[1]<forms[p.form].height){let v=nodes.at(-1).p;add([v[0],v[1]+p.step,v[2]],nodes.length-1,0);}
+for(let it=1;it<=p.iterations;it++){iterations=it;let sums=new Map();active=active.filter(s=>{let [i,d]=nearest(s);if(i<0)return true;if(d<=dk2)return false;let u=unit(s.map((v,j)=>v-nodes[i].p[j]));if(u){let a=sums.get(i)||[0,0,0];for(let j=0;j<3;j++)a[j]+=u[j];sums.set(i,a);}return true;});if(!active.length){reason='complete';break;}if(!sums.size){reason='no-influence';break;}let added=0;for(let [i,sum] of [...sums].sort((a,b)=>a[0]-b[0])){if(nodes.length>=p.maxNodes){reason='node-limit';break;}let u=unit(sum);if(!u)continue;u=unit([u[0]+p.wind,u[1]+p.up,u[2]]);if(!u)continue;let v=nodes[i].p.map((x,j)=>x+p.step*u[j]);if(v[1]<0)continue;let [near,d]=nearest(v);if(near>=0&&d<(p.step*.22)**2)continue;add(v,i,it);added++;}if(reason==='node-limit')break;if(!added){reason='stalled';break;}}
+active=active.filter(s=>{let [i,d]=nearest(s);return i<0||d>dk2;});if(!active.length)reason='complete';
+let children=nodes.map(()=>0),mass=nodes.map(()=>0);for(let i=nodes.length-1;i>=0;i--){let n=nodes[i];if(!children[i])mass[i]=1;n.radius=.025*Math.pow(mass[i],1/p.exponent);n.children=children[i];if(n.parent>=0){children[n.parent]++;mass[n.parent]+=mass[i];}}
+let xs=nodes.map(n=>n.p[0]),zs=nodes.map(n=>n.p[2]),ys=nodes.map(n=>n.p[1]);let metrics={nodes:nodes.length,tips:nodes.filter(n=>!n.children).length,height:Math.max(...ys),width:Math.max(Math.max(...xs)-Math.min(...xs),Math.max(...zs)-Math.min(...zs)),coverage:1-active.length/p.points,iterations,reason};return {schema:'bot-001@0.1',parameters:p,nodes,attractors,remaining:active,metrics};}
+root.Botany={generate,defaults,forms,random,config};if(typeof module!=='undefined')module.exports=root.Botany;
+})(globalThis);
+</script>
+<script>/* Original procedural ink-and-colour renderer. Geometry stays independent of BOT-001. */
+(function(root){'use strict';
+const B=root.Botany || (typeof require==='function' && require('./botany.js'));
+const TAU=Math.PI*2, ink='#35423b', paper='#f5f3eb';
+const schemes={
+  broadleaf:{half:2.45,cluster:.39,flat:.77,leaf:['#435c40','#577349','#6f8950','#8da363','#acb779'],ground:'#b0b889',side:['#b4b2a0','#969d8a']},
+  conifer:{half:2.1,cluster:.41,flat:.51,leaf:['#304d45','#3e6252','#54775c','#6e8c6d','#91a68b'],ground:'#b7b9a0',side:['#b8b7a6','#9da28f']},
+  coastal:{half:2.65,cluster:.45,flat:.58,leaf:['#4f6250','#667c51','#82944f','#a2ad67','#bcc58a'],ground:'#c0be90',side:['#c5baa0','#a6a38b']}
+};
+const f=n=>Math.round(n*100)/100;
+const P=p=>p.map(f).join(' ');
+const poly=pts=>'M'+pts.map(P).join('L')+'Z';
+const line=pts=>'M'+pts.map(P).join('L');
+function hull(points){const a=points.slice().sort((u,v)=>u[0]-v[0]||u[1]-v[1]),cross=(o,p,q)=>(p[0]-o[0])*(q[1]-o[1])-(p[1]-o[1])*(q[0]-o[0]);let lower=[],upper=[];for(let p of a){while(lower.length>1&&cross(lower.at(-2),lower.at(-1),p)<=0)lower.pop();lower.push(p);}for(let p of a.slice().reverse()){while(upper.length>1&&cross(upper.at(-2),upper.at(-1),p)<=0)upper.pop();upper.push(p);}return lower.slice(0,-1).concat(upper.slice(0,-1));}
+function smooth(pts){let d='M'+P(pts[0]);const l=pts.length;for(let i=0;i<l;i++){let a=pts[(i+l-1)%l],b=pts[i],c=pts[(i+1)%l],e=pts[(i+2)%l];d+='C'+P(b.map((x,k)=>x+(c[k]-a[k])/6))+' '+P(c.map((x,k)=>x-(e[k]-b[k])/6))+' '+P(c);}return d+'Z';}
+const dot=(x,y,rx,ry)=>'M'+P([x-rx,y])+'a'+P([rx,ry])+' 0 1 0 '+P([2*rx,0])+'a'+P([rx,ry])+' 0 1 0 '+P([-2*rx,0])+'Z';
+function scene(specimen,w,h,{angle=.76,mode='illustration',base=true}={}){
+ if(!specimen||w<=0||h<=0)return [];
+ const form=specimen.parameters.form,style=schemes[form],n=specimen.nodes,half=style.half,cs=Math.cos(angle),sn=Math.sin(angle),elev=.48;
+ const r=B.random(specimen.parameters.seed^0x98cc8b7a),groundRandom=B.random(specimen.parameters.seed^0x139ac);
+ const rotate=([x,y,z])=>[x*cs-z*sn,y,x*sn+z*cs];
+ const a=n.map(v=>rotate(v.p));
+ const groundCorners=[[-half,0,-half],[half,0,-half],[half,0,half],[-half,0,half]].map(rotate);
+ const raw=v=>[v[0],-v[1]+elev*v[2]];
+ const bounds=a.map(raw).concat(base?groundCorners.flatMap(v=>[raw(v),raw([v[0],-.66,v[2]])]):[]);
+ const loX=Math.min(...bounds.map(v=>v[0]))-.72,hiX=Math.max(...bounds.map(v=>v[0]))+.72,loY=Math.min(...bounds.map(v=>v[1]))-.72,hiY=Math.max(...bounds.map(v=>v[1]))+.28;
+ const s=Math.min(w*.89/(hiX-loX),h*.89/(hiY-loY)),cx=w/2-(loX+hiX)*s/2,cy=h/2-(loY+hiY)*s/2;
+ const project=v=>[cx+v[0]*s,cy+(-v[1]+elev*v[2])*s], world=v=>project(rotate(v));
+ const outline=Math.max(.38,s*.017), elements=[], tree=[];
+ const add=(d,fill='none',stroke='none',width=0,arr=elements,extra={})=>arr.push({d,fill,stroke,width,...extra});
+ const scatter=(x,y,rx,ry,col,arr=elements)=>add(dot(x,y,rx,ry),col,'none',0,arr);
+ const diag=(x,z,y=0)=>world([x,y,z]);
+ if(base){
+   // A cutaway terrain square; visible faces selected by projected depth.
+   const faces=groundCorners.map((v,i)=>({a:v,b:groundCorners[(i+1)%4],depth:(v[2]+groundCorners[(i+1)%4][2])/2})).sort((a,b)=>b.depth-a.depth).slice(0,2).sort((a,b)=>a.a[0]+a.b[0]-b.a[0]-b.b[0]);
+   const g=groundCorners.map(project);
+   add(poly(g.map(([x,y])=>[x+s*.19,y+s*.76])),'#e1dfd5');
+   for(let i=0;i<faces.length;i++){
+     const {a:v,b:q}=faces[i],bottom=t=>[t[0],-.62,t[2]],mix=(t,y)=>project([v[0]+(q[0]-v[0])*t,y,v[2]+(q[2]-v[2])*t]);
+     add(poly([project(v),project(q),project(bottom(q)),project(bottom(v))]),style.side[i],ink,outline);
+     add(poly([mix(0,-.02),mix(.35,-.035),mix(.72,-.022),mix(1,-.04),mix(1,-.13),mix(.73,-.11),mix(.36,-.15),mix(0,-.13)]),'#747950');
+     for(let k=0;k<15;k++){let t=groundRandom()*.91+.03,y=-.19-groundRandom()*.35,len=.025+groundRandom()*.07;add(line([mix(t,y),mix(Math.min(.98,t+len),y+(.5-groundRandom())*.055)]),'none','#777b6d',outline*.65);}
+   }
+   add(poly(g),style.ground,ink,outline*1.2);
+   // Low contrast ground variation and engraved grass/stones, locked to world coordinates.
+   for(let i=0;i<26;i++){let x=(groundRandom()*2-1)*half*.85,z=(groundRandom()*2-1)*half*.85,rr=.045+groundRandom()*.15,p=diag(x,z),points=[];for(let k=0;k<7;k++){let a=k*TAU/7,r0=rr*(.55+groundRandom()*.65)*s;points.push([p[0]+Math.cos(a)*r0,p[1]+Math.sin(a)*r0*.45]);}add(poly(points),['#a0a97c','#c6c9a0','#b0b589'][i%3]);}
+   // Cast shadow sampled from the grown crown in world space. It stays inside the grass tile.
+   let shadow=[];
+   for(let i=0;i<n.length;i+=2){let [x,y,z]=n[i].p;if(y<.7||n[i].children>0)continue;
+     let xx=x*.60+y*.14,zz=z*.60+y*.07;if(Math.abs(xx)>half-.25||Math.abs(zz)>half-.25)continue;
+     for(let k=0;k<6;k++){let th=k*TAU/6,rr=.14;shadow.push(diag(xx+Math.cos(th)*rr,zz+Math.sin(th)*rr));}
+   }
+   let rim=hull(shadow);if(rim.length>2){let center=rim.reduce((a,p)=>[a[0]+p[0]/rim.length,a[1]+p[1]/rim.length],[0,0]);let scallop=[];for(let i=0;i<rim.length;i++){let a=rim[i],b=rim[(i+1)%rim.length],d=Math.hypot(a[0]-b[0],a[1]-b[1]),steps=Math.max(1,Math.round(d/(s*.16)));for(let j=0;j<steps;j++){let t=j/steps,p=[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t],f0=.94+groundRandom()*.08;scallop.push(p.map((x,k)=>center[k]+(x-center[k])*f0));}}
+      add(smooth(scallop),'#879571');
+   }
+   for(let i=0;i<148;i++){let x=(groundRandom()*2-1)*half*.94,z=(groundRandom()*2-1)*half*.94,p=diag(x,z),r0=s*(.018+groundRandom()*.035);if(i%9===0){add(poly([[p[0]-r0*1.4,p[1]],[p[0]-.2*r0,p[1]-r0*.8],[p[0]+r0,p[1]-r0*.2],[p[0]+r0*.6,p[1]+r0*.55]]),'#d1cbb4','#6f7764',outline*.55);}else if(i%4===0){add(line([[p[0]-r0,p[1]-r0],[p[0],p[1]],[p[0]+r0*.45,p[1]-r0*1.4]]),'none','#697b56',outline*.65);}else scatter(p[0],p[1],Math.max(.4,r0*.18),Math.max(.35,r0*.12),'#7d8866');}
+ }
+ // A short root flare integrates the trunk with the terrain.
+ if(base&&mode==='illustration'){
+   const rootRadius=n[0].radius,rootR=B.random(specimen.parameters.seed^0xab43);
+   for(let i=0;i<5;i++){
+     let t=(i+rootR()*.55)*TAU/5,reach=rootRadius*(1.65+rootR()*1.1),dx=Math.cos(t),dz=Math.sin(t),wide=rootRadius*.36;
+     const r0=world([dx*rootRadius*.40+dz*wide,.17,dz*rootRadius*.40-dx*wide]),r1=world([dx*reach,0,dz*reach]),r2=world([dx*rootRadius*.42-dz*wide,.12,dz*rootRadius*.42+dx*wide]);
+     add(poly([r0,r1,r2]),'#82795d','#52604b',outline*.62);
+   }
+ }
+ // Tapered branch silhouettes. Fine mid-tone highlights give broad trunks a lit side.
+ for(let i=1;i<n.length;i++){
+   const j=n[i].parent,p=project(a[i]),q=project(a[j]),dx=p[0]-q[0],dy=p[1]-q[1],len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;
+   const rp=Math.max(.32,n[i].radius*s*.9),rq=Math.max(.34,n[j].radius*s*.9),depth=(a[i][2]+a[j][2])/2;
+   if(mode!=='illustration'){add(line([q,p]),'none',mode==='structure'?'#52624f':'#747f6c',Math.max(.55,rp+rq),tree,{depth});continue;}
+   const path=poly([[q[0]+nx*rq,q[1]+ny*rq],[p[0]+nx*rp,p[1]+ny*rp],[p[0]-nx*rp,p[1]-ny*rp],[q[0]-nx*rq,q[1]-ny*rq]]);
+   add(path,'#82795d','none',0,tree,{depth});
+   if(rq>1.1){
+     add(line([[q[0]+nx*rq,q[1]+ny*rq],[p[0]+nx*rp,p[1]+ny*rp]]),'none','#465044',outline*.84,tree,{depth:depth+.00001});
+     add(line([[q[0]-nx*rq,q[1]-ny*rq],[p[0]-nx*rp,p[1]-ny*rp]]),'none','#465044',outline*.84,tree,{depth:depth+.00001});
+     add(line([[q[0]-.43*rq,q[1]],[p[0]-.43*rp,p[1]]]),'none','#b5a67f',Math.min(rq*.61,2.1),tree,{depth:depth+.00002});
+   }
+ }
+ if(mode==='illustration'){
+   // Seed-stable spatial thinning: a cluster belongs to a terminal branch, rather than a screen pixel.
+   // Separate foliage scales are tuned to the crown form, not individual seeds.
+   const tips=n.map((node,i)=>({node,i,order:r()})).filter(t=>!t.node.children && t.node.p[1]>.65).sort((a,b)=>a.order-b.order);
+   const selected=[];
+   for(const {node,i} of tips){
+     const v=node.p,topFade=form==='conifer'?.24+.76*Math.min(1,Math.max(0,(B.forms[form].height-v[1])/1.8)):1,rad=style.cluster*(.77+r()*.57)*topFade,sep=Math.max(.10,rad*(form==='conifer'?.62:.82));
+     if(selected.some(k=>Math.hypot(v[0]-k.v[0],v[1]-k.v[1],v[2]-k.v[2])<sep))continue;
+     // Small side branches in the lower interior should remain readable.
+     if(v[1]<B.forms[form].base*.95 && Math.hypot(v[0],v[2])<.62 && r()<.67)continue;
+     selected.push({v,i,rad,seed:Math.floor(r()*4294967296)});
+   }
+   for(const k of selected){
+     const rand=B.random(k.seed),v=a[k.i],parent=a[n[k.i].parent],p=project(v),rr=k.rad*s,flat=style.flat*(.85+rand()*.3),lobes=form==='conifer'?28:29;
+     const tilt=form==='conifer'?Math.max(-.34,Math.min(.34,(v[1]-parent[1])*.3)):(rand()-.5)*.23;
+     const xx=p[0]+(v[0]-parent[0])*s*.32,yy=p[1]-rr*.13;
+     const rotation=tilt,co=Math.cos(rotation),si=Math.sin(rotation);
+     const shape=(x,y)=>[xx+x*co-y*si,yy+x*si+y*co];
+     let contour=[];
+     const phase=rand()*TAU;
+     for(let j=0;j<lobes;j++){
+       const a0=j/lobes*TAU,noise=.90+.12*Math.sin(3*a0+phase)+.11*Math.cos(9*a0+phase)+rand()*.12;
+       let fx=Math.cos(a0)*rr*noise,fy=Math.sin(a0)*rr*flat*noise;
+       if(form==='conifer') {fx*=1.25;fy*=j%2===0?1.13:.71;fx*=.91+.09*Math.cos(a0*2);}
+       contour.push(shape(fx,fy));
+     }
+     const light=(v[1]/B.forms[form].height)*.65-v[0]*.075-v[2]*.037+rand()*.22;
+     const index=Math.max(0,Math.min(3,Math.floor(light*4))),dark=style.leaf[index],bright=style.leaf[Math.min(4,index+1)];
+     const depth=v[2]+.09, outer=form==='conifer'?poly(contour):smooth(contour);
+     add(outer,dark,ink,Math.max(.37,outline*.68),tree,{depth});
+     // A smaller scalloped shoulder; the darker lower half remains a readable volume.
+     const shoulder=contour.slice(Math.ceil(lobes*.53)).map(([x,y])=>[xx+(x-xx)*.82,yy+(y-yy)*.80]);
+     let shoulderPts=[shape(rr*.58,-rr*flat*.17),shape(rr*.38,-rr*flat*.01),shape(rr*.16,-rr*flat*.13),shape(-rr*.08,rr*flat*.02),shape(-rr*.28,-rr*flat*.10),shape(-rr*.54,-rr*flat*.01),...shoulder];
+     add(form==='conifer'?poly(shoulderPts):smooth(shoulderPts),bright,'none',0,tree,{depth:depth+.0001});
+     // Broken curved marks and paired strokes suggest overlapping sprays. They remain
+     // visible at asset size without making the crown a collection of outlined discs.
+     for(let j=0;j<(form==='conifer'?12:10);j++){
+       let x=(rand()-.5)*rr*1.42,y=(rand()-.48)*rr*flat*1.08,ln=rr*(.07+rand()*.17);
+       if(Math.hypot(x/rr,y/(rr*flat))>.82)continue;
+       let d=form==='conifer'?line([shape(x-ln,y-ln*.19),shape(x,y),shape(x+ln*.38,y-ln*.34)]):'M'+P(shape(x-ln*.65,y+ln*.08))+'Q'+P(shape(x,y-ln*.68))+' '+P(shape(x+ln*.58,y+ln*.10));
+       add(d,'none',style.leaf[Math.max(0,index-1)],Math.max(.27,outline*.54),tree,{depth:depth+.0002+j*.000001});
+       if(form!=='conifer'&&j%3===0)add(line([shape(x+ln*.25,y+ln*.24),shape(x+ln*.58,y+ln*.33)]),'none',style.leaf[Math.max(0,index-1)],Math.max(.26,outline*.45),tree,{depth:depth+.00022+j*.000001});
+     }
+   }
+ }
+ if(mode==='points'){
+   for(const v of specimen.attractors){let p=world(v);add(dot(p[0],p[1],1.5,1.5),'#8a9b85','none',0,tree,{depth:1e5});}
+   for(const v of specimen.remaining){let p=world(v);add(dot(p[0],p[1],2.5,2.5),'#b16b48','none',0,tree,{depth:2e5});}
+ }
+ tree.sort((u,v)=>u.depth-v.depth);
+ return elements.concat(tree);
+}
+function paint(ctx,els){ctx.lineJoin='round';ctx.lineCap='round';for(const e of els){const path=new Path2D(e.d);if(e.fill!=='none'){ctx.fillStyle=e.fill;ctx.fill(path);}if(e.stroke!=='none'&&e.width>0){ctx.strokeStyle=e.stroke;ctx.lineWidth=e.width;ctx.stroke(path);}}}
+function svg(els,w,h,background=paper){return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="'+w+'" height="'+h+'" stroke-linecap="round" stroke-linejoin="round">'+(background?'<rect width="100%" height="100%" fill="'+background+'"/>':'')+els.map(e=>'<path d="'+e.d+'" fill="'+e.fill+'" stroke="'+e.stroke+'" stroke-width="'+f(e.width)+'"/>').join('')+'</svg>';}
+root.Illustration={scene,paint,svg,schemes,paper};if(typeof module!=='undefined')module.exports=root.Illustration;
+})(globalThis);
+</script>
+<script>
+const $=id=>document.getElementById(id),B=globalThis.Botany,I=globalThis.Illustration,canvas=$('view'),ctx=canvas.getContext('2d');let specimen,angle=.76,mode='illustration',form=B.defaults.form,base=true,drag=null,frame=0;
+const fields=[['points','Attraction points',100,1200,50],['influence','Influence radius',.6,3,.1],['kill','Kill distance',.15,.65,.025],['step','Growth increment',.1,.28,.01],['wind','Directional bias',-.25,.25,.025],['exponent','Pipe exponent',2,3,.05]];
+for(const [key,name,min,max,step] of fields){let field=document.createElement('div');field.className='field';let l=document.createElement('label');l.htmlFor=key;l.textContent=name;let o=document.createElement('output');o.id=key+'-value';l.append(o);let i=document.createElement('input');Object.assign(i,{id:key,type:'range',min,max,step,value:B.defaults[key]});i.oninput=()=>o.textContent=i.value;o.textContent=i.value;field.append(l,i);$('sliders').append(field);}
+function scene(w,h){return I.scene(specimen,w,h,{angle,mode,base});}
+function draw(){let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||!specimen)return;let d=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,w,h);I.paint(ctx,scene(w,h));}
+function selectForm(f){form=f;for(let b of document.querySelectorAll('[data-form]'))b.setAttribute('aria-pressed',String(b.dataset.form===form));}
+function generate(){try{const p={form,seed:Number($('seed').value)};if(!String($('seed').value).trim())throw Error('Enter a seed');for(let [k] of fields)p[k]=Number($(k).value);const next=B.generate(p);specimen=next;for(let k of ['nodes','tips'])$(k).textContent=specimen.metrics[k];$('height').textContent=specimen.metrics.height.toFixed(1);$('coverage').textContent=(specimen.metrics.coverage*100).toFixed(1)+'%';$('specimen-label').textContent=form[0].toUpperCase()+form.slice(1)+' · Seed '+p.seed;$('status').textContent=specimen.metrics.reason+' · '+specimen.metrics.iterations+' iterations';draw();}catch(e){$('status').textContent=e.message;}}
+function download(name,content,type){let url=URL.createObjectURL(new Blob([content],{type})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+function filename(){return 'BOT-001-'+specimen.parameters.form+'-'+specimen.parameters.seed;}
+$('save').onclick=()=>download(filename()+'.json',JSON.stringify(specimen,null,2),'application/json');
+$('svg').onclick=()=>download(filename()+'.svg',I.svg(scene(1200,1200),1200,1200,base?I.paper:null),'image/svg+xml');
+$('png').onclick=()=>{let out=document.createElement('canvas');out.width=out.height=1440;let c=out.getContext('2d');if(base){c.fillStyle=I.paper;c.fillRect(0,0,1440,1440);}I.paint(c,scene(1440,1440));out.toBlob(blob=>{if(blob)download(filename()+'.png',blob,'image/png');});};
+$('grow').onclick=generate;$('next').onclick=()=>{$('seed').value=(Number($('seed').value)+1)>>>0;generate();};
+$('reset').onclick=()=>{for(let [k] of fields){$(k).value=B.defaults[k];$(k+'-value').textContent=$(k).value;}selectForm(B.defaults.form);$('seed').value=B.defaults.seed;angle=.76;generate();};
+$('rotate').onclick=()=>{angle+=Math.PI/4;draw();};$('base').onclick=()=>{base=!base;$('base').setAttribute('aria-pressed',String(base));draw();};
+for(let b of document.querySelectorAll('[data-form]'))b.onclick=()=>{selectForm(b.dataset.form);generate();};
+for(let b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;for(let x of document.querySelectorAll('[data-mode]'))x.setAttribute('aria-pressed',String(x===b));draw();};
+canvas.onpointerdown=e=>{drag=e.clientX;canvas.setPointerCapture(e.pointerId);};canvas.onpointermove=e=>{if(drag!==null){angle+=(e.clientX-drag)*.012;drag=e.clientX;cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}};canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=()=>drag=null;window.addEventListener('resize',draw);generate();
+</script></body></html>
