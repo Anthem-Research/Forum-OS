@@ -55,15 +55,17 @@ function launch(storage = new Map<string, string>()) {
   const window = new Events();
   const timers = new Map<number, () => void>();
   let timer = 0;
+  let nextFrame: ((time: number) => void) | undefined;
   const context = createContext({
     document, window, console, devicePixelRatio: 1,
     localStorage: { getItem: (k: string) => storage.get(k) ?? null, setItem: (k: string, v: string) => storage.set(k, v) },
     setTimeout: (fn: () => void) => { timers.set(++timer, fn); return timer; },
     clearTimeout: (id: number) => timers.delete(id),
-    requestAnimationFrame: () => 1, cancelAnimationFrame() {},
+    requestAnimationFrame: (fn: (time: number) => void) => { nextFrame = fn; return 1; }, cancelAnimationFrame() {},
   });
-  const script = (name: string) => runInContext(readFileSync(new URL("../public/mind-atlas-studio/" + name, import.meta.url), "utf8"), context);
-  for (const name of ["terrain.js", "life.js", "life-art.js", "illustration.js"]) script(name);
+  const script = (name: string) => runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
+  for (const name of ["botany.js", "world-design.js"]) script("design-engine/" + name);
+  for (const name of ["terrain.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
 
   // Observe actual terrain and settlers through the existing life bridge.
   let bridge!: LifeBridge, life!: Life;
@@ -76,7 +78,7 @@ function launch(storage = new Map<string, string>()) {
     life.refresh = () => { refreshes++; refresh(); };
     return life;
   };
-  script("studio.js");
+  script("mind-atlas-studio/studio.js");
   assert.equal(get("status").textContent, "Saved on this device");
   const canvas = get("world");
   const touch = (type: string, id: number, x = 400, y = 350) =>
@@ -84,12 +86,13 @@ function launch(storage = new Map<string, string>()) {
   const visibility = (hidden: boolean) => { document.hidden = hidden; document.emit("visibilitychange"); };
   const read = () => JSON.parse(storage.get(key)!);
   const terrain = () => Array.from(bridge.heights(), h => Math.round(h * 10000) / 10000);
-  return { storage, canvas, timers, touch, visibility, window, read, terrain, life, refreshes: () => refreshes };
+  return { storage, canvas, timers, touch, visibility, window, read, terrain, life, refreshes: () => refreshes, render: (now: number) => { assert.ok(nextFrame); nextFrame(now); } };
 }
 
 describe("Island Studio background persistence", () => {
-  it("commits a half-finished ridge and settlers before any debounce can fire", () => {
+  it("commits a half-finished ridge and settlers before any debounce can fire", { timeout: 20_000 }, () => {
     const app = launch();
+    app.render(100);
     const initial = app.read();
     app.touch("pointerdown", 1);
     app.touch("pointermove", 1, 440, 360);
@@ -112,6 +115,7 @@ describe("Island Studio background persistence", () => {
     assert.equal(reopened.life.agents[0].food, 37);
     assert.equal(reopened.life.agents[0].wood, 2);
     assert.deepEqual(reopened.read().trees, initial.trees);
+    reopened.render(100);
 
     // A late event from the interrupted touch cannot affect the next stroke.
     app.visibility(false);

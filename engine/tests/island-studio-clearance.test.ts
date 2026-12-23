@@ -15,8 +15,8 @@ type Life = {
 
 const makeWorld = () => {
   const context = createContext({});
-  for (const name of ["terrain.js", "life.js"]) {
-    runInContext(readFileSync(new URL("../public/mind-atlas-studio/" + name, import.meta.url), "utf8"), context);
+  for (const name of ["design-engine/botany.js", "design-engine/world-design.js", "mind-atlas-studio/terrain.js", "mind-atlas-studio/life.js"]) {
+    runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
   }
   const terrain = context.IslandTerrain;
   const heights = new Float32Array(terrain.N * terrain.N).fill(3.25);
@@ -71,3 +71,4 @@ describe("Island Studio shelter clearance", () => {
     expect(life.houses.length).toBe(0);
   });
 });
+

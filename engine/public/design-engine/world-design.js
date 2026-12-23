@@ -1,0 +1,257 @@
+/* PARC World Design v0.3 — deterministic morphology and spatial design rules.
+ * Independent of the Studio renderer; no external assets or dependencies.
+ */
+(function(root){"use strict";
+const B=root.Botany, TAU=Math.PI*2;
+const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
+const mix=(a,b,t)=>a+(b-a)*t;
+const scale=(c,s)=>c.map(v=>clamp(v*s));
+const hash=(x,z=0)=>{let v=Math.sin(x*127.1+z*311.7)*43758.5453123;return v-Math.floor(v);};
+const lerp3=(a,b,t)=>a.map((v,i)=>mix(v,b[i],t));
+const sub=(a,b)=>a.map((v,i)=>v-b[i]);
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+const unit=a=>{let d=Math.hypot(...a)||1;return a.map(v=>v/d);};
+const seedOf=id=>{let h=2166136261;for(let c of String(id)){h^=c.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;};
+
+const palette={
+  sand:[.82,.78,.64], grass:[.67,.73,.46], highland:[.75,.77,.52],
+  stone:[.65,.66,.56], slate:[.45,.53,.48], bark:[.48,.39,.29],
+  broadleaf:[[.40,.52,.29],[.50,.61,.34],[.63,.70,.41]],
+  conifer:[[.27,.41,.32],[.35,.49,.37],[.45,.57,.41]],
+  coastal:[[.40,.48,.28],[.53,.59,.34],[.65,.66,.40]],
+  wall:[.86,.81,.68], timber:[.52,.40,.29], roof:[.63,.36,.25], mortar:[.71,.70,.62],
+};
+function landform(x,z){
+  // Bounded secondary headlands and drainage-like concavities; no changes to stored terrain.
+  return .20*Math.sin(x*.37+z*.14)*Math.cos(z*.49-x*.09)
+    +.13*Math.sin(x*.83+z*.61)+.10*Math.cos(z*1.18-x*.24);
+}
+function material(k,x,z,wall=false){
+  let q=.5+.30*Math.sin(x*.55+z*.21)+.16*Math.cos(z*.71-x*.11),
+      fleck=hash(Math.floor(x*1.2),Math.floor(z*1.2));
+  let c=wall?lerp3(palette.stone,palette.slate,clamp((k-1)*.11+q*.22)):
+    k===1?lerp3(palette.sand,[.73,.73,.56],q*.25):
+    lerp3(palette.grass,palette.highland,clamp((k-2)*.12+q*.18));
+  return scale(c,.96+.052*fleck+.038*q);
+}
+function environment(T,h,x,z,nodes=[]){
+  const v=T.sample(h,x,z),k=Math.floor(v);
+  const around=[[1.1,0],[-1.1,0],[0,1.1],[0,-1.1]].map(p=>T.sample(h,x+p[0],z+p[1]));
+  let gradient=Math.max(...around)-Math.min(...around), basin=around.reduce((a,b)=>a+b,0)/4-v;
+  let coast=0;
+  for(let r of [1.8,3.8])for(let a of [0,Math.PI/2,Math.PI,Math.PI*1.5]){
+    if(T.sample(h,x+r*Math.cos(a),z+r*Math.sin(a))<1)coast=Math.max(coast,r<2?1:.55);
+  }
+  let freshwater=0;
+  for(let n of nodes)if(n.kind==="spring"&&T.sample(h,n.x,n.z)>=1)freshwater=Math.max(freshwater,clamp(1-Math.hypot(n.x-x,n.z-z)/7));
+  const moisture=clamp(.43+freshwater*.48+basin*.32-(v-3)*.045-coast*.12);
+  const exposure=clamp(.12+(v-2)*.11+gradient*.17+coast*.38);
+  return {level:k,moisture,exposure,coast,freshwater,gradient,habitable:k>=2};
+}
+function treeSite(T,h,x,z){
+  const k=Math.floor(T.sample(h,x,z));
+  return k>=2&&[[-.32,0],[.32,0],[0,-.32],[0,.32]].every(a=>Math.floor(T.sample(h,x+a[0],z+a[1]))===k);
+}
+function treeForm(env,v){
+  if(env.coast>.5||env.exposure>.75)return "coastal";
+  if(env.level>=4||env.moisture<.36)return v<.20?"broadleaf":"conifer";
+  return v<.18?"conifer":"broadleaf";
+}
+function meshBuilder(){
+  const p=[],n=[],c=[],l=[];
+  function tri(a,b,d,col,normal){
+    const q=unit(normal||cross(sub(b,a),sub(d,a)));
+    for(let v of [a,b,d]){p.push(...v);n.push(...q);c.push(...col);}
+  }
+  function quad(a,b,d,e,col,normal){tri(a,b,d,col,normal);tri(a,d,e,col,normal);}
+  function line(a,b){l.push(...a,...b);}
+  function box(x,y,z,w,h,d,col){
+    const a=[x-w/2,y,z-d/2],b=[x+w/2,y,z-d/2],c=[x+w/2,y,z+d/2],d0=[x-w/2,y,z+d/2];
+    const A=[a[0],y+h,a[2]],B=[b[0],y+h,b[2]],C=[c[0],y+h,c[2]],D=[d0[0],y+h,d0[2]];
+    quad(A,D,C,B,col);quad(a,A,B,b,col);quad(b,B,C,c,col);quad(c,C,D,d0,col);quad(d0,D,A,a,col);
+  }
+  function tube(a,b,ra,rb,col,seg=5){
+    const axis=unit(sub(b,a)), u=unit(cross(axis,Math.abs(axis[1])>.92?[1,0,0]:[0,1,0])),v=cross(axis,u);
+    const at=(x,r,t)=>x.map((e,i)=>e+r*(u[i]*Math.cos(t)+v[i]*Math.sin(t)));
+    for(let i=0;i<seg;i++){let t=TAU*i/seg,s=TAU*(i+1)/seg;quad(at(a,ra,t),at(a,ra,s),at(b,rb,s),at(b,rb,t),scale(col,.92+.12*i/seg));}
+  }
+  function out(){return {p:new Float32Array(p),n:new Float32Array(n),c:new Float32Array(c),l:new Float32Array(l)};}
+  return {tri,quad,line,box,tube,out};
+}
+function instance(mesh,x,y,z,s=1,angle=0,vertical=1,tint=1){
+  const c=Math.cos(angle),d=Math.sin(angle);
+  return {mesh,x,y,z,s,c,d,vertical,tint};
+}
+function combine(instances){
+  const len=instances.reduce((a,i)=>a+i.mesh.p.length,0), lines=instances.reduce((a,i)=>a+i.mesh.l.length,0);
+  const p=new Float32Array(len),n=new Float32Array(len),c=new Float32Array(len),l=new Float32Array(lines);
+  let j=0,k=0;
+  for(const a of instances){
+    const m=a.mesh,cs=a.c,sn=a.d,sy=a.vertical;
+    for(let i=0;i<m.p.length;i+=3,j+=3){
+      p[j]=a.x+a.s*(m.p[i]*cs+m.p[i+2]*sn);p[j+1]=a.y+a.s*sy*m.p[i+1];p[j+2]=a.z+a.s*(m.p[i+2]*cs-m.p[i]*sn);
+      const nx=m.n[i]*cs+m.n[i+2]*sn,ny=m.n[i+1]/sy,nz=m.n[i+2]*cs-m.n[i]*sn,nd=Math.hypot(nx,ny,nz)||1;
+      n[j]=nx/nd;n[j+1]=ny/nd;n[j+2]=nz/nd;
+      c[j]=clamp(m.c[i]*a.tint);c[j+1]=clamp(m.c[i+1]*a.tint);c[j+2]=clamp(m.c[i+2]*a.tint);
+    }
+    for(let i=0;i<m.l.length;i+=3,k+=3){
+      l[k]=a.x+a.s*(m.l[i]*cs+m.l[i+2]*sn);l[k+1]=a.y+a.s*sy*m.l[i+1];l[k+2]=a.z+a.s*(m.l[i+2]*cs-m.l[i]*sn);
+    }
+  }
+  return {p,n,c,l};
+}
+
+const trees=new Map();
+function botanicalTemplate(form,variant,detail=true){
+  const key=form+":"+variant+":"+detail;
+  if(trees.has(key))return trees.get(key);
+  const rand=B.random(seedOf(key)), graph=B.generate({form,seed:seedOf(form+":"+variant),points:detail?88:52,step:.40,influence:2.4,kill:.58,wind:form==="coastal"?.11:0,maxNodes:480,iterations:96});
+  const nodes=graph.nodes,h=Math.max(graph.metrics.height,.5), toWorld=p=>p.map(v=>v/h);
+  const tips=nodes.map((v,i)=>({v,i})).filter(n=>n.v.p[1]>h*.31&&(!n.v.children||(detail&&n.v.children>1&&n.v.p[1]>h*.43)));
+  // Add internal branch forks as foliage-bearing sites; a botanical crown is not a collection of isolated end caps.
+  // Farthest-point selection keeps crowns spatially articulated rather than all filling one blob.
+  const selected=[];
+  if(tips.length){
+    selected.push(tips.reduce((a,b)=>a.v.p[1]>b.v.p[1]?a:b));
+    while(selected.length<Math.min(detail?23:8,tips.length)){
+      let best=null,d=-1;
+      for(let tip of tips){
+        if(selected.includes(tip))continue;
+        const dd=Math.min(...selected.map(p=>Math.hypot(...sub(tip.v.p,p.v.p))));
+        if(dd>d){d=dd;best=tip;}
+      }
+      if(!best||d<h*(detail?.075:.11))break;selected.push(best);
+    }
+  }
+  const used=new Set([0]);
+  for(let {i} of selected)for(let j=i;j>=0;j=nodes[j].parent)used.add(j);
+  const count=nodes.map(()=>0);
+  for(let i of used)if(i>0)count[nodes[i].parent]++;
+  const important=i=>i===0||count[i]!==1;
+  const m=meshBuilder(), wood=palette.bark;
+  for(let i of used){
+    if(i===0)continue;
+    let a=nodes[i],j=a.parent;
+    if(!important(i)&&!selected.some(t=>t.i===i)&&i%3!==0)continue;
+    while(j>0&&!important(j)&&!selected.some(t=>t.i===j)&&j%3!==0)j=nodes[j].parent;
+    if(j===i)continue;
+    const r=node=>Math.max(.003,node.radius/h*1.9);
+    m.tube(toWorld(nodes[j].p),toWorld(a.p),r(nodes[j]),r(a),wood,detail?5:4);
+  }
+  const shades=palette[form];
+  selected.sort((a,b)=>a.v.p[1]-b.v.p[1]);
+  for(let tip of selected){
+    let pos=toWorld(tip.v.p), level=pos[1],
+        rad=form==="conifer"?(.10+.16*(1-level)):(form==="coastal"?.235:.185),
+        r=rad*(.84+rand()*.33)*(detail?1:1.19), ry=r*(form==="conifer"?.37:form==="coastal"?.36:.56), ang=rand()*TAU;
+    const sides=detail?12:6, ring=[], shoulder=[], top=[pos[0]+r*.06,pos[1]+ry,pos[2]-r*.08],bottom=[pos[0],pos[1]-ry*.77,pos[2]],
+      color=lerp3(shades[0],shades[2],.16+.53*level+rand()*.15);
+    for(let j=0;j<sides;j++){
+      let a=ang+j*TAU/sides,rr=r*(j%2===0?1.12:.87)*(.95+rand()*.12),x=Math.cos(a)*rr,z=Math.sin(a)*rr*(form==="coastal"?.86:1);
+      ring.push([pos[0]+x,pos[1]+(rand()-.5)*ry*.48,pos[2]+z]);
+      shoulder.push([pos[0]+x*.55,pos[1]+ry*(.57+rand()*.19),pos[2]+z*.55]);
+    }
+    for(let j=0;j<sides;j++){
+      const next=(j+1)%sides,a=ring[j],b=ring[next],c=shoulder[j],d=shoulder[next];
+      const normal=unit([a[0]-pos[0],r*1.25,a[2]-pos[2]]);
+      if(detail){
+        m.quad(a,c,d,b,scale(color,.96+rand()*.065),normal);
+        m.tri(c,top,d,scale(color,1.04+rand()*.06),[0,1,0]);
+      }else m.tri(a,top,b,scale(color,.98+rand()*.05),normal);
+      m.tri(a,b,bottom,scale(color,.78+rand()*.08));
+      if(detail&&j%3!==1)m.line(a,b);
+    }
+  }
+  const result=m.out();trees.set(key,result);return result;
+}
+function forest(T,h,positions,nodes=[]){
+  const out=[],dense=positions.length>120;
+  // Bounded models, reused across individuals; no per-frame space-colonisation.
+  for(let [x,z,s,v] of positions){
+    if(!treeSite(T,h,x,z))continue;
+    const env=environment(T,h,x,z,nodes),form=treeForm(env,v),
+      variant=Math.floor(clamp(v,0,.99999)*5),mesh=botanicalTemplate(form,variant,!dense),
+      height=(form==="conifer"?1.85:form==="coastal"?1.33:1.62)*clamp(s,.35,2.1)*(.83+.29*env.moisture-.09*env.exposure),
+      y=T.height(T.sample(h,x,z));
+    out.push(instance(mesh,x,y,z,height,v*TAU,1,.96+.08*env.moisture));
+  }
+  return combine(out);
+}
+
+function chooseFacing(home,homes,nodes){
+  const targets=[...nodes.filter(n=>n.kind==="spring"),...homes.filter(n=>n!==home)];
+  const near=targets.sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z))[0];
+  return near?Math.round(Math.atan2(near.x-home.x,near.z-home.z)/(Math.PI/2)):seedOf(home.id)%4;
+}
+function houseTemplate(id,env){
+  const rand=B.random(seedOf(id)),m=meshBuilder(), coast=env.coast>.5||env.level===2,
+        w=.87+rand()*.16,d=.76+rand()*.15,base=coast?.13:.045,wallH=.52+rand()*.12,
+        e=w/2+.07,f=d/2+.08,top=base+wallH,ridge=top+.31+rand()*.10,
+        wall=lerp3(palette.wall,[.76,.76,.65],env.exposure*.45),
+        roof=lerp3(palette.roof,[.42,.49,.44],env.level>=4?.65:rand()*.23);
+  if(coast){for(let i of [-1,1])for(let j of [-1,1])m.box(i*(w/2-.07),0,j*(d/2-.07),.09,base,.09,palette.timber);}
+  else m.box(0,0,0,w+.07,base,d+.07,palette.stone);
+  m.box(0,base,0,w,wallH,d,wall);
+  // Gables, overhanging roof, panel seams and ridge cap.
+  const a=[-e,top,-f],b=[e,top,-f],c=[-e,top,f],g=[e,top,f],r=[-e,ridge,0],s=[e,ridge,0];
+  m.quad(a,r,s,b,scale(roof,.92));m.quad(r,c,g,s,roof);
+  const gableY=top+(ridge-top)*(1-d/(2*f))-.008;
+  for(let sign of [-1,1]){
+    const x=sign*w/2,a=[x,top,-d/2],b=[x,top,d/2],c=[x,gableY,d/2],d0=[x,gableY,-d/2],peak=[x,ridge-.009,0],normal=[sign,0,0];
+    m.quad(a,b,c,d0,wall,normal);m.tri(d0,c,peak,wall,normal);
+  }
+  for(let i=0;i<5;i++){let zz=-f+(i+.45)*2*f/5,yy=ridge-(ridge-top)*Math.abs(zz)/f;m.line([-e,yy+.008,zz],[e,yy+.008,zz]);}
+  m.box(0,ridge-.005,0,w+.16,.025,.042,scale(roof,.87));
+  const front=d/2+.008, wood=palette.timber, glass=[.40,.49,.46];
+  m.box(0,base,front,.21,.36,.027,wood);m.box(.061,base+.16,front+.02,.019,.024,.016,[.83,.73,.45]);
+  for(let x of [-w*.30,w*.30]){
+    m.box(x,base+.22,front,.16,.15,.025,glass);m.box(x,base+.21,front+.015,.19,.023,.026,wood);
+    m.box(x,base+.22,front+.018,.019,.15,.016,wood);m.box(x,base+.286,front+.018,.16,.019,.016,wood);
+  }
+  for(let x of [-w/2+.025,w/2-.025])m.box(x,base,front,.035,wallH,.03,wood);
+  m.box(0,0,d/2+.095,.32,Math.min(base,.08),.15,palette.stone);
+  if(rand()>.38){m.box(w*.24,top+.10,-d*.15,.11,.31,.11,palette.mortar);m.box(w*.24,top+.39,-d*.15,.15,.035,.15,wood);}
+  return m.out();
+}
+function buildings(T,h,homes,nodes,flat){
+  const instances=[];
+  for(let home of homes){
+    if(!flat(home.x,home.z,.65))continue;
+    const env=environment(T,h,home.x,home.z,nodes),mesh=houseTemplate(home.id,env);
+    instances.push(instance(mesh,home.x,T.height(T.sample(h,home.x,home.z)),home.z,1,(Number.isFinite(home.facing)?Math.round(home.facing):seedOf(home.id)%4)*Math.PI/2));
+  }
+  return combine(instances);
+}
+function siteScore(T,h,p,origin,homes,nodes){
+  const env=environment(T,h,p.x,p.z,nodes);
+  const nearest=homes.length?Math.min(...homes.map(b=>Math.hypot(b.x-p.x,b.z-p.z))):3;
+  const cluster=1-Math.min(1,Math.abs(nearest-3.2)/6);
+  // Prefer reachable-scale clusters, fresh water and sheltered terraces while respecting caller's clearance constraints.
+  return cluster*1.15+env.freshwater*.9-env.exposure*.55-Math.hypot(origin.x-p.x,origin.z-p.z)*.24;
+}
+function berryRate(T,h,n,nodes){
+  const env=environment(T,h,n.x,n.z,nodes);
+  return .28*(.66+env.moisture*.70);
+}
+function paths(T,h,life){
+  const m=meshBuilder(),seen=new Set(),targets=[...life.houses,...life.nodes.filter(n=>n.kind==="spring")];
+  for(let b of life.houses){
+    if(!life.flat(b.x,b.z,.65))continue;
+    let nearby=targets.filter(n=>n.id!==b.id&&life.dry(n.x,n.z)&&Math.hypot(n.x-b.x,n.z-b.z)<9);
+    const route=nearby.length?life.search(b,nearby):null;if(!route)continue;
+    const path=[b,...route.path],color=[.72,.70,.56];
+    for(let i=1;i<path.length;i++){
+      const a=path[i-1],c=path[i],dx=c.x-a.x,dz=c.z-a.z,len=Math.hypot(dx,dz);
+      if(len<.02)continue;
+      const k=Math.floor(T.sample(h,a.x,a.z));
+      if(k<1||[.25,.5,.75,1].some(t=>Math.floor(T.sample(h,a.x+dx*t,a.z+dz*t))!==k))continue;
+      const key=[a.x.toFixed(3)+":"+a.z.toFixed(3),c.x.toFixed(3)+":"+c.z.toFixed(3)].sort().join("|");if(seen.has(key))continue;seen.add(key);
+      const x=-dz/len*.072,z=dx/len*.072,y=T.height(k)+.018;
+      m.quad([a.x+x,y,a.z+z],[c.x+x,y,c.z+z],[c.x-x,y,c.z-z],[a.x-x,y,a.z-z],color,[0,1,0]);
+    }
+  }
+  return m.out();
+}
+
+root.WorldDesign={version:"0.3.0",palette,landform,material,environment,treeSite,treeForm,meshBuilder,instance,combine,botanicalTemplate,forest,houseTemplate,buildings,chooseFacing,siteScore,berryRate,paths};
+})(globalThis);
