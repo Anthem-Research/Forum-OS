@@ -68,7 +68,7 @@ function launch(storage = new Map<string, string>(), query = "") {
   });
   const script = (name: string) => runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
   for (const name of ["botany.js", "species.js", "world-design.js", "drawing-analysis.js"]) script("design-engine/" + name);
-  for (const name of ["terrain.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
+  for (const name of ["terrain.js", "works.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
 
   // Observe actual terrain and settlers through the existing life bridge.
   let bridge!: LifeBridge, life!: Life;
