@@ -61,6 +61,12 @@ try{
   await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
   const fauna=await evaluate("JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.adventure.animals.length");
   console.log('Live world population:',fauna);assert.ok(fauna>8);
+  // Exercise a real council decision and confirm its persisted strategic effect.
+  const civic=await evaluate(`(()=>{document.querySelector('#council-toggle').click();const buttons=[...document.querySelectorAll('#civic-policies button')];buttons[2]?.click();return {open:!document.querySelector('#council').hidden,count:buttons.length,selected:document.querySelector('#civic-policies button[aria-pressed="true"]')?.textContent,policy:JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.strategy?.policy}})()`);
+  console.log('Council decision:',civic);assert.ok(civic.open&&civic.count===4&&civic.selected?.startsWith('Construct')&&civic.policy==='construct');
+  const council=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
+  await writeFile('artifacts/island-council.jpg',Buffer.from(council.data,'base64'));
+  await evaluate("document.querySelector('#council-close').click()");
   // First ensure the genuine home terrain initializes, then use level ground for a deterministic touch test.
   const fixture=await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const key='parc.mindatlas.studio.terrain.v1',s=JSON.parse(localStorage.getItem(key));if(!s)return;s.h=s.h.map(()=>3.25);s.trees=[];s.life.adventure=null;localStorage.setItem(key,JSON.stringify(s));})()`});
   await open();await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:fixture.identifier});

@@ -96,7 +96,7 @@ function adventureArt(m,life,h){
  if(!a.weather.rain)for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let y=T.height(T.sample(h,b.x,b.z));for(let i=0;i<3;i++){let f=(life.clock*.28+i/3)%1;m.ellipsoid(b.x+.28+f*.34,y+1.2+f*.72,b.z-.16+f*.12,.06+f*.09,.07+f*.07,.06+f*.09,0,[.73+f*.12,.76+f*.10,.74+f*.09],6);}}
 }
 // Expedition objects are formed from the same low-poly geometry vocabulary.
-function fieldSites(sites,h,notes=[]){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);
+function fieldSites(sites,h,notes=[],outpost=null){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);
   if(s.kind==="basalt"){for(let i=0;i<8;i++){let a=i*2.4,r=.38+(i%3)*.22,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)<1)continue;m.cone(xx,yy,zz,.22+(i%3)*.04,.57+(i%4)*.25,.20,[.40+(i%3)*.025,.39,.36],6,.2);}}
   else if(s.kind==="crater"){for(let i=0;i<7;i++){let a=i*Math.PI*2/7,xx=x+Math.cos(a)*.55,zz=z+Math.sin(a)*.55,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)>=1)m.orb(xx,yy,zz,.24,.35,stone,6);}}
   else if(s.kind==="pool"){m.cone(x,y+.016,z,.73,.09,.69,[.69,.67,.54],12);m.cone(x,y+.108,z,.55,.018,.55,[.27,.55,.57],14);for(let i=0;i<5;i++){let a=i*1.256;m.orb(x+Math.sin(a)*.64,y+.07,z+Math.cos(a)*.64,.15,.21,stone,6);}}
@@ -104,6 +104,17 @@ function fieldSites(sites,h,notes=[]){let m=meshBuilder();for(let s of sites){le
   // A survey post identifies a real landmark; green flag indicates a recorded observation.
   let px=x+.65,pz=z+.43,py=T.height(T.sample(h,px,pz));if(T.sample(h,px,pz)<1){px=x;pz=z;py=y;}
   m.box(px,py,pz,.06,.93,.06,wood);m.tri([px,py+.93,pz],[px,py+.59,pz],[px+.43,py+.80,pz],done?[.44,.63,.43]:cream);
- }return m.out();}
+ }
+ if(outpost){let {x,z,kind}=outpost,y=T.height(T.sample(h,x,z)),wall=[.90,.87,.77],stone=[.71,.72,.64],wood=[.43,.34,.25],roof=[.66,.44,.30];
+  m.box(x,y,z,1.45,.10,1.12,stone);m.box(x,y+.10,z,1.23,.70,.90,wall);
+  let a=[x-.72,y+.80,z-.54],b=[x+.72,y+.80,z-.54],c=[x+.72,y+.80,z+.54],d=[x-.72,y+.80,z+.54],e=[x-.72,y+1.13,z],f=[x+.72,y+1.13,z];
+  m.quad(a,e,f,b,roof);m.quad(e,d,c,f,roof);m.tri(a,d,e,wall);m.tri(b,f,c,wall);
+  m.box(x,y+.10,z+.46,.27,.50,.03,wood);for(let k of [-1,1])m.box(x+k*.38,y+.44,z+.46,.21,.23,.038,[.33,.46,.46]);
+  m.box(x+.76,y,z+.63,.12,.48,.12,wood);m.box(x-.76,y,z+.63,.12,.48,.12,wood);m.box(x,y+.48,z+.67,1.62,.08,.55,wood);
+  if(kind==="research"){m.box(x-.86,y,z-.22,.48,.70,.48,stone);m.orb(x-.86,y+.69,z-.22,.31,.30,[.50,.63,.63],12);m.box(x-.86,y+.92,z-.42,.07,.13,.32,wood);}
+  else{for(let k of [-1,1])m.box(x+k*.31,y+.04,z+.77,.32,.32,.31,wood);}
+  m.box(x+.84,y,z-.63,.035,1.65,.035,wood);m.tri([x+.84,y+1.65,z-.63],[x+.84,y+1.38,z-.63],[x+1.24,y+1.53,z-.63],kind==="research"?[.35,.52,.59]:[.69,.43,.29]);
+ }
+ return m.out();}
 root.IslandArt={scenery,people,fieldSites};
 })(globalThis);

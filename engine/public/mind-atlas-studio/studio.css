@@ -112,3 +112,68 @@ progress{accent-color:#739171;height:8px}
  #sea-controls{bottom:96px;right:70px}#chart-map{max-height:23vh}#chart-list>div{padding:5px 0}
  #inspect,#facility,#journal{max-height:65vh}#field-panel{top:104px}
 }
+
+/* Quiet modern surface. The landscape is the main interface; controls share one surface. */
+:root{--paper:#f7f7f2;--ink:#202f2c;--muted:#64726b;--edge:#dce2dc;--accent:#344e42}
+button{border:0;border-radius:0;background:transparent;box-shadow:none;font-weight:500}
+button:active{background:#dce6dc}
+header{top:max(15px,env(safe-area-inset-top));left:18px;right:18px;align-items:flex-start}
+.brand{padding:3px 0 0;text-shadow:0 1px 3px #fff8;color:#213833}
+.brand h1{font:550 20px/1.1 Inter,system-ui,sans-serif;letter-spacing:-.045em;margin:0 0 3px}
+.brand small{font-size:10px}
+.top{background:#f7f7f2ed;border:0;border-radius:9px;padding:2px 4px;gap:0;max-width:78%;overflow:hidden}
+.top button{background:transparent;border:0;border-radius:5px;padding:7px 10px;min-height:42px;min-width:40px;font-weight:550;font-size:12px;color:var(--ink)}
+.top button+button{border:0}
+.top #play-edit{background:#e1e8dd;border:0;border-radius:6px;color:#263d31;font-weight:650}
+.top #council-toggle{color:#2b4c3e;font-weight:650}
+.top #pause,.top #full{font-size:16px}
+#info{left:18px;top:65px}
+#life-info,#stage.playing #life-info{left:18px;top:65px;max-width:230px;font-size:11px;color:#173833;text-shadow:0 0 7px #fffe}
+#stage:not(.playing) #life-info{top:83px}
+#strategy-stock{font-weight:600;color:#26473b!important;font-variant-numeric:tabular-nums}
+#play-objective{top:110px;left:18px;max-width:210px;text-shadow:0 0 8px #fff9;filter:none}
+#play-objective small{font-size:10px}#goal-next,#goal-arrow{border:0;border-radius:7px;background:#f4f5eee8}
+#camera,#stage.playing #camera{background:#f7f7f2e7;border-radius:9px;padding:3px;gap:0;right:18px}
+#camera button,#stage.playing #camera button{min-height:42px;min-width:42px;background:transparent;border:0;border-radius:5px;font-weight:500}
+#camera #home,#stage.playing #camera #home{font-size:10px;min-width:42px}
+#joystick{background:#f1f4ed25;border:1px solid #fafaf3a0;box-shadow:none}
+#joystick i{border-color:#f6f7f14b}#joystick-knob{width:43px;height:43px;border:0;background:#f7f7f2cb;box-shadow:none}
+#play-action,#play-action.ready{border:0;box-shadow:none;background:#f6f7efdd;color:#233b33;font-weight:600}
+#play-notice{border:0;border-radius:8px}
+#dock{border:0;border-radius:10px;background:#f7f7f2f2;box-shadow:none;padding:8px 12px}
+.tool-tabs{gap:10px;border-bottom:1px solid #dde3da;margin:0 0 4px}
+.tool-tabs button,.tool-tabs button[aria-pressed=true]{border:0;border-radius:0;background:none}
+.tool-tabs button[aria-pressed=true]{border-bottom:2px solid var(--ink);color:var(--ink)}
+.tools{gap:2px}.tools button{border:0;border-radius:6px;flex-direction:column;min-height:44px}
+.tools button.active{background:#e0e7dc;color:#223b30;border:0}
+.tools button[data-cost]::after{content:attr(data-cost);font-size:9px;color:#66786d;font-variant-numeric:tabular-nums}
+.settings{border:0}.hint{font-size:11px}
+#inspect,#facility,#journal,#field-panel,#chart{border:0;border-radius:10px;box-shadow:none;background:#f7f7f2fa}
+.inspect-head strong,#chart .inspect-head strong{font:600 19px/1.15 Inter,system-ui,sans-serif;letter-spacing:-.035em}
+.inspect-head button{font-size:21px}
+#chart-list button,#help,#board,#mission-list button,#sea-controls button,#field-markers button,#field-action{border:0;border-radius:5px;background:#e4e9e0}
+#chart-map{border:0;border-radius:5px}
+#council{position:absolute;z-index:12;right:18px;top:67px;bottom:18px;width:min(370px,calc(100% - 36px));overflow-y:auto;overscroll-behavior:contain;background:#f7f7f2fa;border-radius:10px;padding:16px 17px 18px;color:var(--ink);font-size:13px}
+.council-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.council-head h2{font-size:22px;font-weight:600;letter-spacing:-.05em;margin:0 0 3px}.council-head small{color:var(--muted);font-size:12px}
+#council-close{min-width:44px;min-height:44px;font-size:24px;padding:0}
+.civic-resources{display:grid;grid-template-columns:repeat(3,1fr);margin:18px 0 7px;padding:0 0 12px;border-bottom:1px solid #dce2d8}
+.civic-resources strong,.civic-resources small{display:block}.civic-resources strong{font-size:26px;font-weight:500;letter-spacing:-.055em;font-variant-numeric:tabular-nums}.civic-resources small{font-size:11px;color:var(--muted)}
+.civic-section{padding:12px 0;border-bottom:1px solid #dfe4dc;margin:0}.civic-section h3{margin:0 0 7px;font-size:13px;font-weight:650}
+.civic-caption{margin:0 0 9px;color:var(--muted);font-size:11px;line-height:1.4}
+#civic-policies{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#civic-policies button{text-align:left;min-height:55px;padding:8px;border-radius:5px;background:#edf0e9;font-weight:600}
+#civic-policies button[aria-pressed=true]{color:white;background:#354d40}
+#civic-policies button small{display:block;font-size:9px;font-weight:400;line-height:1.35;margin-top:4px;color:inherit;opacity:.83}
+.civic-row{display:flex;align-items:center;gap:7px;border-top:1px solid #e3e7df;padding:10px 0;justify-content:space-between}
+.civic-row:first-of-type{border-top:0}.civic-row>div{flex:1;min-width:0}
+.civic-row strong,.territory-row strong{display:block;font-size:12px;font-weight:650;margin-bottom:3px}
+.civic-row small,.territory-row small{display:block;font-size:10px;line-height:1.4;color:var(--muted);margin-top:2px}
+.civic-row button,.territory-actions button{background:#e0e7dc;border-radius:5px;padding:7px 9px;font-size:11px;min-height:44px;min-width:66px}
+.civic-row button:disabled{background:transparent;opacity:.45}
+.civic-row progress{width:100%;height:5px;margin-top:6px}
+.territory-row{padding:8px 0;border-top:1px solid #e3e7df}
+.territory-actions{display:flex;gap:5px;margin-top:7px}
+#civic-feedback{font-size:12px;color:#9a4b27;margin:10px 0 0}
+@media(max-width:760px){header{top:9px;left:10px;right:10px}.brand h1{font-size:16px}.brand small{font-size:9px}.top{max-width:75%;padding:2px}.top button{font-size:10px;min-height:41px;min-width:33px;padding:5px 7px}#life-info,#stage.playing #life-info{left:11px;top:60px}#play-objective{left:11px;top:103px}#council{right:8px;top:58px;bottom:8px;width:min(345px,calc(100% - 16px));padding:13px}#camera,#stage.playing #camera{right:9px}}
+@media(max-height:500px){#council{top:54px;bottom:6px}.civic-resources{margin-top:8px}.civic-section{padding:8px 0}.council-head h2{font-size:19px}.civic-resources strong{font-size:23px}#stage.playing #life-info{top:50px}#play-objective{top:87px}#camera button,#stage.playing #camera button{min-height:35px;min-width:35px}#camera #home,#stage.playing #camera #home{min-width:35px}}
