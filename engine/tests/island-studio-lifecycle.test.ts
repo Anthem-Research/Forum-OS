@@ -69,7 +69,7 @@ function launch(storage = new Map<string, string>(), query = "") {
   });
   const script = (name: string) => runInContext(readFileSync(new URL("../public/" + name, import.meta.url), "utf8"), context);
   for (const name of ["botany.js", "species.js", "world-design.js", "drawing-analysis.js"]) script("design-engine/" + name);
-  for (const name of ["terrain.js", "expeditions.js", "works.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
+  for (const name of ["terrain.js", "expeditions.js", "works.js", "adventure.js", "life.js", "life-art.js", "illustration.js"]) script("mind-atlas-studio/" + name);
 
   // Observe actual terrain and settlers through the existing life bridge.
   let bridge!: LifeBridge, life!: Life;
@@ -96,6 +96,7 @@ function launch(storage = new Map<string, string>(), query = "") {
 describe("Island Studio background persistence", () => {
   it("commits a half-finished ridge and settlers before any debounce can fire", { timeout: 20_000 }, () => {
     const app = launch();
+    app.get("sculpt-tab").onclick?.();
     app.render(100);
     const initial = app.read();
     app.touch("pointerdown", 1);
@@ -141,6 +142,7 @@ describe("Island Studio background persistence", () => {
 
   it("also clears pinch state and saves on pagehide", () => {
     const app = launch();
+    app.get("sculpt-tab").onclick?.();
     app.touch("pointerdown", 1);
     app.touch("pointerdown", 2, 440, 350);
     const ridge = app.terrain();
@@ -221,5 +223,42 @@ describe("Island Studio expedition lifecycle", () => {
     assert.deepEqual(reopened.read().h,before.h);
     assert.deepEqual(reopened.read().trees,before.trees);
     assert.equal(reopened.life.agents.length,5);
+  });
+});
+
+
+describe("Explorer controls", () => {
+  it("starts in play mode, moves by held touch, releases on backgrounding, and edits only in build mode", { timeout: 30_000 }, () => {
+    const initial=launch();
+    const saved=initial.read();
+    saved.h=saved.h.map(()=>3.25);
+    saved.trees=[];
+    saved.life.adventure=undefined;
+    initial.storage.set(key,JSON.stringify(saved));
+    const app=launch(initial.storage);
+    assert.equal(app.get("play-ui").hidden,false);
+    assert.equal(app.get("dock").hidden,true);
+    app.render(100);
+    const joy=app.get("joystick"),start={...app.life.player},terrain=app.terrain();
+    joy.emit("pointerdown",{pointerId:12,clientX:700,clientY:350});
+    app.render(170);app.render(240);app.render(310);
+    assert.ok(Math.hypot(start.x-app.life.player.x,start.z-app.life.player.z)>.8);
+    assert.deepEqual(app.terrain(),terrain);
+    app.visibility(true);
+    assert.equal(joy.captured.size,0);
+    const stopped={...app.life.player};
+    joy.emit("pointermove",{pointerId:12,clientX:700,clientY:350});
+    app.render(380);app.render(450);
+    assert.equal(app.life.player.x,stopped.x);
+    assert.equal(app.life.player.z,stopped.z);
+    app.get("play-edit").onclick?.();
+    assert.equal(app.get("play-ui").hidden,true);
+    assert.equal(app.get("dock").hidden,false);
+    app.touch("pointerdown",3,400,350);
+    app.touch("pointermove",3,430,350);
+    app.touch("pointerup",3,430,350);
+    assert.notDeepEqual(app.terrain(),terrain);
+    app.get("play-edit").onclick?.();
+    assert.equal(app.get("play-ui").hidden,false);
   });
 });

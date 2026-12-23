@@ -59,14 +59,37 @@ if(D){
   if(!editing&&pathGeometry)m.append(pathGeometry);result=m.out();result.ink=ink;
 }
 return result;}
-function people(life,h){let m=meshBuilder();for(let a of [life.player,...life.agents]){if(a===life.player&&life.works?.aboard)continue;if(!life.dry(a.x,a.z))continue;let king=a===life.player,s=king?1.15:.88,x=a.x,z=a.z,y=a.y,ang=a.heading,sin=Math.sin(ang),cos=Math.cos(ang),skin=[.92,.75,.47],coat=king?[.21,.39,.60]:[[.66,.48,.29],[.43,.59,.45],[.57,.42,.36],[.49,.49,.65],[.68,.64,.36]][Number(a.id.split("-")[1])-1]||[.48,.60,.43],swing=a.moving?Math.sin(a.step)*.105*s:0,bob=a.moving?Math.abs(Math.sin(a.step))*.035*s:0;
+function people(life,h){let m=meshBuilder();for(let a of [life.player,...life.agents]){if(a===life.player&&life.works?.aboard)continue;if(!life.dry(a.x,a.z))continue;let king=a===life.player,s=king?1.15:.88,x=a.x,z=a.z,y=a.y+(king&&a.hop>0?Math.sin(Math.PI*a.hop/.48)*.64:0),ang=a.heading,sin=Math.sin(ang),cos=Math.cos(ang),skin=[.92,.75,.47],coat=king?[.21,.39,.60]:[[.66,.48,.29],[.43,.59,.45],[.57,.42,.36],[.49,.49,.65],[.68,.64,.36]][Number(a.id.split("-")[1])-1]||[.48,.60,.43],swing=a.moving?Math.sin(a.step)*.105*s:0,bob=a.moving?Math.abs(Math.sin(a.step))*.035*s:0;
 let off=(u,v)=>[x+u*cos+v*sin,z-u*sin+v*cos];
 for(let k of [-1,1]){let [xx,zz]=off(k*.105*s,k*swing);m.box(xx,y,zz,.15*s,.16*s,.22*s,[.35,.32,.26],ang);m.box(xx,y+.13*s,zz,.12*s,.23*s,.12*s,[.64,.57,.40],ang);}
 m.cone(x,y+.30*s+bob,z,.20*s,.28*s,.15*s,coat,8,ang);for(let k of [-1,1]){let [xx,zz]=off(k*.21*s,-k*swing*.5);m.orb(xx,y+.28*s+bob,zz,.075*s,.27*s,skin,7);}
 m.orb(x,y+.52*s+bob,z,.205*s,.39*s,skin,10);for(let k of [-1,1]){let [xx,zz]=off(k*.078*s,.185*s);m.orb(xx,y+.72*s+bob,zz,.028*s,.053*s,[.24,.23,.20],6);}
 let [mx,mz]=off(0,.198*s);m.box(mx,y+.64*s+bob,mz,.13*s,.027*s,.018*s,[.65,.26,.23],ang);
 if(king){m.cone(x,y+.81*s+bob,z,.235*s,.105*s,.245*s,[.89,.65,.22],12,ang);for(let i=0;i<4;i++){let t=ang+i*Math.PI/2,xx=x+Math.sin(t)*.18*s,zz=z+Math.cos(t)*.18*s;m.cone(xx,y+.88*s+bob,zz,.083*s,.23*s,0,[.82,.32,.16],4,t);m.orb(xx,y+1.09*s+bob,zz,.042*s,.084*s,[.68,.29,.54],7);}let [xx,zz]=off(0,.24*s);m.box(xx,y+.83*s+bob,zz,.085*s,.06*s,.017*s,[.23,.44,.68],ang);}else m.cone(x,y+.82*s+bob,z,.22*s,.095*s,.13*s,[.48,.36,.25],10,ang);}
-vessels(m,life,h);return m.out();}
+vessels(m,life,h);adventureArt(m,life,h);return m.out();}
+function adventureArt(m,life,h){
+ const a=life.adventure;if(!a)return;
+ const amber=[.93,.66,.23],cream=[.91,.87,.73],wood=[.61,.40,.22],dark=[.34,.31,.27],red=[.79,.27,.19],blue=[.25,.52,.58];
+ for(let o of a.objects){if(!life.dry(o.x,o.z))continue;let x=o.x,z=o.z,y=T.height(T.sample(h,x,z)),bob=.045*Math.sin(life.clock*4+o.x),yy=y+.08+bob;
+   // A small warm marker above each physical object, visible from the play camera.
+   m.cone(x,y+.025,z,.42,.022,.42,[.87,.73,.39],14);
+   if(o.kind==="wood"){for(let i=0;i<3;i++)m.box(x+(i-1)*.12,yy+i*.028,z,.13,.13,.49,wood,.55+i*.45);}
+   else if(o.kind==="stone"){m.orb(x-.12,yy,z,.19,.31,[.64,.67,.64],6);m.orb(x+.18,yy,z+.09,.15,.23,[.53,.56,.55],6);}
+   else if(o.kind==="fruit"){for(let i=0;i<3;i++)m.orb(x+Math.cos(i*2.1)*.13,yy,z+Math.sin(i*2.1)*.13,.13,.24,red,8);m.cone(x,yy+.23,z,.08,.08,.02,[.26,.49,.25],5);}
+   else{m.box(x,yy,z,.53,.34,.48,blue,.1);m.box(x,yy+.34,z,.60,.07,.53,wood,.1);for(let i of [-1,1])m.box(x+i*.17,yy,z+.245,.06,.35,.04,cream,.1);}
+   m.orb(x,y+.67+bob,z,.076,.17,amber,6);
+ }
+ if(a.camp&&life.dry(a.camp.x,a.camp.z)){let {x,z}=a.camp,y=T.height(T.sample(h,x,z)),roof=[.70,.50,.32],e=[x-.6,y,z-.48],f=[x+.6,y,z-.48],g=[x-.6,y,z+.48],j=[x+.6,y,z+.48],k=[x,y+.95,z-.48],l=[x,y+.95,z+.48];
+   m.quad(e,k,l,g,roof);m.quad(k,f,j,l,[.83,.65,.41]);m.tri(e,f,k,cream);m.tri(g,l,j,[.54,.36,.22]);
+   for(let i=0;i<8;i++){let t=i*Math.PI/4;m.orb(x+1+Math.cos(t)*.25,y,z+Math.sin(t)*.25,.09,.10,[.52,.53,.48],6);}
+   m.cone(x+1,y+.04,z,.16,.39+Math.sin(life.clock*10)*.08,0,[.93,.42,.13],7);m.cone(x+1,y+.09,z,.10,.25,0,[.99,.76,.22],6);
+   m.box(x-.84,y,z,.055,1.3,.055,wood);m.tri([x-.84,y+1.3,z],[x-.84,y+.9,z],[x-.38,y+1.13,z],blue);
+   for(let i=0;i<Math.min(6,Math.floor(a.delivered/3));i++)m.box(x-.8-i%3*.3,y+Math.floor(i/3)*.23,z+.55,.27,.22,.27,blue);
+ }
+ if(a.pet&&life.dry(a.pet.x,a.pet.z)){let q=a.pet,x=q.x,z=q.z,y=T.height(T.sample(h,x,z))+(q.moving?Math.abs(Math.sin(life.clock*11))*.12:0),s=Math.sin(q.heading),c=Math.cos(q.heading),fur=[.74,.64,.49];m.orb(x,y,z,.25,.38,fur,9);let xx=x+s*.22,zz=z+c*.22;m.orb(xx,y+.17,zz,.17,.28,fur,8);for(let k of [-1,1]){let ex=xx+c*k*.085,ez=zz-s*k*.085;m.orb(ex,y+.40,ez,.055,.25,fur,6);m.orb(ex+s*.044,y+.32,ez+c*.044,.025,.06,dark,5);}m.orb(x-s*.25,y+.10,z-c*.25,.09,.14,cream,6);if(q.tame)m.cone(x,y+.70,z,.05,.11,0,amber,6);
+ }
+}
+
 // Expedition objects are formed from the same low-poly geometry vocabulary.
 function fieldSites(sites,h,notes=[]){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);
   if(s.kind==="basalt"){for(let i=0;i<8;i++){let a=i*2.4,r=.38+(i%3)*.22,xx=x+Math.cos(a)*r,zz=z+Math.sin(a)*r,yy=T.height(T.sample(h,xx,zz));if(T.sample(h,xx,zz)<1)continue;m.cone(xx,yy,zz,.22+(i%3)*.04,.57+(i%4)*.25,.20,[.40+(i%3)*.025,.39,.36],6,.2);}}

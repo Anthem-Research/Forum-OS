@@ -1,0 +1,70 @@
+/* Real Chromium touch smoke test for the static Island Studio build. */
+import {spawn} from 'node:child_process';
+import {mkdtemp,rm,readFile,stat} from 'node:fs/promises';
+import {createServer} from 'node:http';
+import {tmpdir} from 'node:os';
+import {join,resolve,extname,sep} from 'node:path';
+import assert from 'node:assert/strict';
+const root=resolve('out'),profile=await mkdtemp(join(tmpdir(),'island-play-'));
+const start=await stat(join(root,'mind-atlas-studio','index.html')).catch(()=>null);
+assert.ok(start?.isFile(),'Island Studio missing from static build');
+const type={'.html':'text/html','.css':'text/css','.js':'text/javascript','.png':'image/png'};
+const server=createServer(async(req,res)=>{
+  try {
+    let name=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+    if(!name.startsWith(root+sep))throw Error('Invalid path');
+    if((await stat(name)).isDirectory())name=join(name,'index.html');
+    res.writeHead(200,{'Content-Type':type[extname(name)]||'application/octet-stream'});
+    res.end(await readFile(name));
+  }catch{res.writeHead(404);res.end();}
+});
+await new Promise(r=>server.listen(0,'127.0.0.1',r));
+const url='http://127.0.0.1:'+server.address().port+'/mind-atlas-studio/index.html';
+const chrome=spawn('google-chrome',['--headless=new','--no-sandbox','--disable-dev-shm-usage','--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--remote-debugging-port=0','--remote-debugging-address=127.0.0.1','--no-first-run','--user-data-dir='+profile,'about:blank'],{stdio:['ignore','ignore','pipe']});
+const pause=ms=>new Promise(r=>setTimeout(r,ms));let ws;
+try{
+  let tabs,chromeLog='';
+  chrome.stderr.on('data',b=>{chromeLog=(chromeLog+b.toString()).slice(-4000);});
+  for(let i=0;i<100;i++){
+    try{const port=(await readFile(join(profile,'DevToolsActivePort'),'utf8')).split('\n')[0];tabs=await fetch('http://127.0.0.1:'+port+'/json/list').then(r=>r.json());if(tabs.some(t=>t.type==='page'))break;tabs=null;}catch{}
+    if(chrome.exitCode!==null)break;
+    await pause(300);
+  }
+  assert.ok(tabs,'Chrome did not start: '+chromeLog);
+  ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
+  await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
+  let id=0;const pending=new Map(),errors=[];
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);if(m.id&&pending.has(m.id)){const {resolve,reject}=pending.get(m.id);pending.delete(m.id);m.error?reject(Error(m.error.message)):resolve(m.result);}};
+  function send(method,params={}){return new Promise((resolve,reject)=>{const i=++id;pending.set(i,{resolve,reject});ws.send(JSON.stringify({id:i,method,params}));setTimeout(()=>{if(pending.delete(i))reject(Error('Timeout '+method));},25000).unref();});}
+  async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
+  await send('Page.enable');await send('Runtime.enable');
+  await send('Emulation.setDeviceMetricsOverride',{width:1000,height:700,deviceScaleFactor:1,mobile:true});
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:2});
+  async function open(){
+    await send('Page.navigate',{url:url+'?smoke='+Date.now()});
+    let state;
+    for(let i=0;i<50;i++){
+      await pause(350);
+      state=await evaluate(`({ready:document.readyState,play:document.querySelector('#play-ui')?.hidden===false,error:document.querySelector('#error')?.hidden===false?document.querySelector('#error').textContent:null,saved:!!localStorage.getItem('parc.mindatlas.studio.terrain.v1')})`).catch(()=>null);
+      if(state?.ready==='complete'&&(state.error||state.play&&state.saved))break;
+    }
+    console.log('Island state:',state);assert.equal(state?.error,null);assert.equal(state?.play,true);assert.equal(state?.saved,true);
+  }
+  await open();
+  // First ensure the genuine home terrain initializes, then use level ground for a deterministic touch test.
+  const fixture=await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const key='parc.mindatlas.studio.terrain.v1',s=JSON.parse(localStorage.getItem(key));if(!s)return;s.h=s.h.map(()=>3.25);s.trees=[];s.life.adventure=null;localStorage.setItem(key,JSON.stringify(s));})()`});
+  await open();await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:fixture.identifier});
+  const before=await evaluate(`JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.player`);
+  const r=await evaluate(`(()=>{const j=document.querySelector('#joystick').getBoundingClientRect(),b=document.querySelector('#play-action').getBoundingClientRect();return {x:j.left+j.width*.79,y:j.top+j.height/2,width:j.width,action:b.width,dock:document.querySelector('#dock').hidden}})()`);
+  assert.ok(r.width>=80&&r.action>=80&&r.dock);
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x,y:r.y,id:4}]});
+  await pause(1800);
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const after=await evaluate(`(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide'));return JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.player;})()`);
+  const distance=Math.hypot(after.x-before.x,after.z-before.z);
+  console.log('Actual touch movement:',distance);assert.ok(distance>.25,'Held joystick did not move avatar');
+  const modes=await evaluate(`(()=>{document.querySelector('#play-edit').click();let edit=!document.querySelector('#dock').hidden&&document.querySelector('#play-ui').hidden;document.querySelector('#play-edit').click();return {edit,play:document.querySelector('#dock').hidden&&!document.querySelector('#play-ui').hidden};})()`);
+  assert.deepEqual(modes,{edit:true,play:true});
+  assert.deepEqual(errors,[]);
+  console.log('PASS: WebGL startup, touch joystick, live save and editor/play switching in Chromium.');
+}finally{ws?.close();chrome.kill();server.close();await pause(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

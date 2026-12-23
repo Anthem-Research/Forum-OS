@@ -49,3 +49,6 @@ jobs:
         run: npm run build
       - name: Verify public artifact
         run: npm run test:leakage
+      - name: Island Studio software WebGL touch smoke
+        continue-on-error: true
+        run: node scripts/check-island-play.mjs

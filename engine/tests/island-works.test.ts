@@ -4,7 +4,7 @@ import { describe, it } from "vitest";
 import assert from "node:assert/strict";
 type Point={x:number;z:number};
 type Site=Point&{id:string;kind:string;stock:number;bx:number;bz:number;boat:Point&{cargo:number}};
-type Works={sites:Site[];grain:number;food:number;aboard:string|null;tick(dt:number):void;watered(s:Site):boolean;active(s:Site):boolean;goals():{value:number}[];foodSources():{id:string}[];eat(id:string):boolean;blocked(x:number,z:number):boolean;erase(x:number,z:number,r:number):boolean;route(a:Point,b:Point):Point[]|null;board(id:string):string|null;sail(x:number,z:number):boolean;fish():string|null;land():string|null};
+type Works={sites:Site[];grain:number;food:number;aboard:string|null;tick(dt:number):void;watered(s:Site):boolean;active(s:Site):boolean;goals():{value:number}[];foodSources():{id:string}[];eat(id:string):boolean;blocked(x:number,z:number):boolean;erase(x:number,z:number,r:number):boolean;route(a:Point,b:Point):Point[]|null;board(id:string):string|null;sail(x:number,z:number):boolean;steer(x:number,z:number):void;fish():string|null;land():string|null};
 type Life={works:Works;nodes:(Point&{kind:string})[];player:Point;place(k:string,x:number,z:number):string|null;refresh():void;serialize():unknown;dry(x:number,z:number):boolean};
 function world(saved?:unknown, terrain?:Float32Array){
  const c=createContext({console});
@@ -42,6 +42,9 @@ describe("Island infrastructure",()=>{
   step(w,45);assert.ok(w.goals()[3].value>=6);
   for(let i=0;i<300&&Math.hypot(s.boat.x-s.bx,s.boat.z-s.bz)>.4;i++)w.tick(.1);
   life.player.x=s.x;life.player.z=s.z;assert.equal(w.board(s.id),null);
+  const before={x:s.boat.x,z:s.boat.z};
+  w.steer(1,0);step(w,.6);assert.ok(s.boat.x>before.x+1);assert.notEqual(w.fish(),null);
+  w.steer(0,0);const stopped=s.boat.x;step(w,.3);assert.equal(s.boat.x,stopped);
   const dest={x:Math.min(19,s.bx+4),z:s.bz+1};assert.equal(w.sail(dest.x,dest.z),true);step(w,5);assert.ok(Math.hypot(s.boat.x-dest.x,s.boat.z-dest.z)<.1);assert.equal(w.fish(),null);
   const restored=world(life.serialize(),h);assert.equal(restored.w.aboard,s.id);assert.equal(restored.w.grain,w.grain);assert.equal(restored.w.sites[0].boat.cargo,2);assert.equal(restored.w.land(),null);step(restored.w,10);assert.equal(restored.w.aboard,null);assert.ok(restored.life.dry(restored.life.player.x,restored.life.player.z));assert.ok(restored.w.food>=2);
  });
