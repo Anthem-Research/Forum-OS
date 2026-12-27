@@ -58,9 +58,14 @@ if(!a.home){if(a.wood>=3){let sites=shelterSite(a);if((D&&goal(a,sites.slice(0,1
 if(a.home&&a.food>65&&a.water>65&&clock%180>143&&goal(a,[home],"Going home"))return;
 if(a.home&&a.food>=55&&a.water>=55){
  const civicRole=strategy?.role(a);
- if(civicRole==="material"){let materials=strategy.materialTargets(a);if(materials.length&&goal(a,materials,"Supplying building materials"))return;}
+ const job=strategy?.job(a.id)||"auto";
+ if(["material","wood","stone"].includes(civicRole)){let materials=strategy.materialTargets(a);if(materials.length&&goal(a,materials,"Supplying building materials"))return;}
+ if(job==="wood"||job==="stone"){a.action=job==="wood"?"Needs reachable trees":"Needs reachable high ground";a.think=3;return;}
  let n=Number(a.id.split("-")[1])||1,role=civicRole==="sea"?"dock":civicRole==="food"?["farm","mill","meadow"][(n-1)%3]:["farm","mill","meadow","dock","farm"][(n-1)%5],sites=works?.sites.filter(s=>works.active(s))||[],ordered=[...sites.filter(s=>s.kind===role),...sites.filter(s=>s.kind!==role)];
+ if(job==="sea")ordered=ordered.filter(s=>s.kind==="dock");
+ if(job==="food")ordered=ordered.filter(s=>s.kind!=="dock");
  for(let site of ordered.slice(0,4)){if(goal(a,[{x:site.x,z:site.z,id:site.id,kind:"work",siteKind:site.kind}],"Working at "+(site.kind==="dock"?"harbour":site.kind==="meadow"?"pasture":site.kind)))return;}
+ if(job==="sea"){a.action="Needs a reachable harbour";a.think=3;return;}
  let bushes=nodes.filter(n=>n.kind==="berries"&&active(n)&&n.stock<11).map(n=>({...n,kind:"tend"}));if(bushes.length&&goal(a,bushes,"Tending berry bushes"))return;
 }
 let candidates=[];for(let i=0;i<10;i++){let v=T.hash(Math.floor(clock*2)+i,a.id.length+a.x*.2),r=1.5+v*4,ang=T.hash(i+13,clock+a.z)*6.283,p={x:clamp(a.x+Math.cos(ang)*r,-19,19),z:clamp(a.z+Math.sin(ang)*r,-19,19),kind:"wander"};if(dry(p.x,p.z))candidates.push(p);}let action=a.action.startsWith("Needs")?a.action:"Exploring";if(goal(a,candidates,action))return;a.action=action;}

@@ -194,3 +194,63 @@ header{top:max(15px,env(safe-area-inset-top));left:18px;right:18px;align-items:f
 #civic-feedback:empty{display:none}
 @media(max-width:760px){#council{max-height:calc(100% - 66px);right:8px;width:min(340px,calc(100% - 16px))}}
 @media(max-height:500px){#council{max-height:calc(100% - 60px);padding:10px 13px}.civic-section{padding:8px 0}.civic-tabs button{min-height:38px}}
+
+/* Nautical controls */
+:root{--ink:#18383a;--paper:#faf7eb;--muted:#526864;--accent:#ab482b}
+#stage{font-family:system-ui,sans-serif;color:var(--ink)}
+header{inset:14px 15px auto;align-items:start}
+.brand h1,.council-head h2,#chart .inspect-head strong,.inspect-head strong,#port-name{font:normal 25px/1.08 Georgia,serif;letter-spacing:-.04em;color:#153638}
+.brand small,#stage.playing #life-info small,#stage.playing #goal-detail,#stage.playing #goal-title:not(:has(+small)),#wood,#inspect.settled h3,#inspect.settled p{display:none}
+#stage.playing #life-info{top:47px;left:16px;font-size:11px}
+#stage.playing #play-objective{top:69px;left:15px;max-width:60vw}
+#play-objective:has(#goal-next[hidden]){display:none}
+#stage .top{background:#18383a;box-shadow:0 2px 5px #102f3526;gap:0;border-radius:24px;padding:0 5px;max-width:100%;flex-wrap:nowrap}
+#stage .top button{color:#fff9e8;background:none;font-size:12px;min-width:44px;min-height:46px;padding:0 10px;border-radius:23px}
+#stage .top #pause,#stage .top #full{font-size:16px;padding:0;width:42px}
+#full:after{display:block;content:"";width:15px;height:15px;margin:auto;border:2px solid currentColor;clip-path:polygon(0 0,40% 0,40% 30%,60% 30%,60% 0,100% 0,100% 40%,70% 40%,70% 60%,100% 60%,100% 100%,60% 100%,60% 70%,40% 70%,40% 100%,0 100%,0 60%,30% 60%,30% 40%,0 40%)}
+#stage:has(#council:not([hidden])) #council-toggle,#stage:has(#journal:not([hidden])) #journal-toggle,#stage:not(.playing) .top #play-edit{color:#ffbc8a}
+#stage.playing #camera,#stage #camera{background:transparent;right:12px;gap:4px;bottom:118px}
+#stage.playing #camera button,#stage #camera button{background:#193b3de3;color:#fff9e8;border-radius:50%;width:44px;height:44px}
+#stage.playing #camera #home,#stage #camera #home{font-size:12px}
+#stage #play-action{border:2px solid #fffbeb80;background:#193b3df2;color:#fff9ec;font-size:14px;min-width:76px;height:76px;min-height:76px;bottom:24px;right:15px}
+#stage #play-action.ready{background:#a74529}
+#stage #joystick{border:1px solid #fffbe7a0;background:#143c432e;width:106px;height:106px;left:15px;bottom:15px}
+#joystick i{border:0}#joystick-knob{background:#fff9e9}
+#stage #goal-arrow,#stage #goal-next,#stage #play-notice{border-radius:24px;background:#17393be8;color:#fff9e8;font-weight:500}
+#stage #council,#stage #inspect,#stage #journal,#stage #facility,#stage #chart{background:#faf7eb;border-radius:14px;padding:15px 18px;box-shadow:0 8px 30px #18373920}
+#stage #inspect,#stage #facility,#stage #journal{top:auto;bottom:18px;right:16px;transform:none;width:min(355px,calc(100% - 32px));max-height:calc(100% - 90px);z-index:14}
+#stage #council{top:70px;bottom:auto;max-height:calc(100% - 88px);right:14px;width:min(354px,calc(100% - 28px))}
+#stage:has(:is(#inspect,#facility,#journal,#council):not([hidden])) :is(#play-ui,#camera,#sea-controls){visibility:hidden}
+#stage #civic-policies,#duties{display:flex;gap:0;flex-wrap:wrap}
+#stage #civic-policies button,#duties button{flex:1;background:transparent;color:#25494a;min-width:0;font-size:12px;min-height:44px;padding:4px 3px;text-align:center;border-radius:7px}
+#stage #civic-policies button[aria-pressed=true],#duties button[aria-pressed=true]{background:#1c4141;color:#fff8e8}
+#roster label{display:flex;justify-content:space-between;align-items:center;min-height:44px;border-top:1px solid #19393620;font-weight:550}
+#roster select{font:inherit;background:transparent;border:0;color:#974225;min-height:44px;min-width:100px;text-align:right}
+#civic-policies+h3{margin-top:19px}.civic-section h3{font-weight:500;color:#516460}
+#inspect .inspect-head{margin:0}#inspect #person-action{font-size:13px;margin:10px 0}
+#stage #chart-screen{background:#1432335c}
+#stage #chart-map{border-radius:8px;max-height:none}
+#stage #chart-list button,#stage #board,#stage #help,.territory-actions button,.civic-row button{border-radius:23px;background:#1b4142;color:#fff8e8}
+#chart-list button:disabled,.civic-row button:disabled,.territory-actions button:disabled{opacity:.48}
+#passage{position:absolute;inset:0;z-index:50;background:#8bb4b5}
+#passage-map{display:block;width:100%;height:100%;touch-action:none}
+#passage div{position:absolute;left:18px;top:18px;pointer-events:none}
+#port-range{display:block;margin-top:5px;font-size:13px}
+#turn-back{position:absolute;right:14px;bottom:16px;border-radius:24px;background:#17393b;color:#fff9ed}
+@media(max-width:620px){
+ #stage header{display:block;inset:10px 10px auto}
+ #stage .top{width:100%;justify-content:space-evenly;padding:0 3px;overflow-x:auto}
+ #stage .top button{font-size:12px;padding:0 6px}
+ #stage .brand{position:absolute;top:60px;left:5px}
+ #stage .brand h1{font-size:23px}
+ #stage.playing #life-info{top:99px;left:16px}
+ #stage.playing #play-objective{top:119px}
+ #stage:not(.playing) :is(.brand,#life-info,#info){display:none}
+ #stage:not(.playing) .top{justify-content:flex-start}
+ #stage:not(.playing) .top #journal-toggle,#stage:not(.playing) .top #council-toggle{display:none}
+ #stage #dock{max-height:38vh;overflow:auto}
+ #stage #camera{top:74px;bottom:auto;transform:none}
+ #stage.playing #camera{top:auto;bottom:119px}
+ #stage #inspect,#stage #facility,#stage #journal{bottom:12px}
+ #stage #play-notice{bottom:135px;max-width:65vw}
+}

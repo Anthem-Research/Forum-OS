@@ -195,6 +195,9 @@ describe("Island Studio expedition lifecycle", () => {
     const before=app.read();
     assert.equal(before.atlas.active,"home");
     for(let i=1;i<=12;i++)app.render(100+i*350);
+    assert.equal(app.read().atlas.active,"home");
+    app.get("passage-map").emit("pointerdown",{pointerId:1,clientX:560,clientY:113});
+    for(let i=1;i<=85;i++)app.render(4300+i*120);
     assert.equal(app.read().atlas.active,"windward");
     assert.deepEqual(app.read().h,before.h);
     assert.deepEqual(app.read().trees,before.trees);
@@ -204,7 +207,7 @@ describe("Island Studio expedition lifecycle", () => {
     assert.equal(firstSite.textContent,"Sheltered grove");
     // Put the explorer at the feature to isolate the UI/observation and save transaction from route speed.
     app.life.player.x=-4;app.life.player.z=-3;
-    app.render(5100);
+    app.render(15500);
     assert.equal(app.get("field-action").textContent,"Observe");
     app.get("field-action").onclick?.();
     assert.equal(app.read().atlas.history.windward.notes.length,1);
@@ -219,7 +222,8 @@ describe("Island Studio expedition lifecycle", () => {
     const returnButton=reopened.get("chart-list").children[0].children[1];
     assert.equal(returnButton.textContent,"Return home");
     returnButton.onclick?.();
-    for(let i=1;i<=12;i++)reopened.render(i*350);
+    reopened.get("passage-map").emit("pointerdown",{pointerId:1,clientX:240,clientY:587});
+    for(let i=1;i<=85;i++)reopened.render(i*120);
     assert.equal(reopened.read().atlas.active,"home");
     assert.deepEqual(reopened.read().h,before.h);
     assert.deepEqual(reopened.read().trees,before.trees);

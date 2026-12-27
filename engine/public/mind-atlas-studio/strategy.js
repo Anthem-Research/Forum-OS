@@ -52,13 +52,22 @@ function create(bridge,life,saved={}){
   for(const a of life.agents)if(["work","stockpile","tend","wander"].includes(a.goal?.kind)){a.goal=null;a.path=[];a.think=0;}
   life.announce("Council priority: "+policies[id].name+".");return true;
  }
- function role(a){let n=Math.max(0,(Number(a.id?.split("-")[1])||1)-1);return policies[policy].roles[n%5];}
+ const jobs={};
+ for(const [id,job] of Object.entries(saved.jobs||{}))if(life.agents.some(a=>a.id===id)&&["food","wood","stone","sea"].includes(job))jobs[id]=job;
+ function assign(id,job){
+  const a=life.agents.find(a=>a.id===id);
+  if(!a||!["auto","food","wood","stone","sea"].includes(job))return false;
+  if(job==="auto")delete jobs[id];else jobs[id]=job;
+  if(!["spring","berries","supplies","build"].includes(a.goal?.kind)){a.path=[];a.goal=null;a.think=0;a.action="Changing work";}
+  return true;
+ }
+ function role(a){if(jobs[a.id])return jobs[a.id];let n=Math.max(0,(Number(a.id?.split("-")[1])||1)-1);return policies[policy].roles[n%5];}
  // Actual models and navigable terrain determine where material workers can go.
  // No materials are generated simply because time has passed.
- function materialTargets(a){let type=timber<=stone*1.45?"timber":"stone",h=bridge.heights();
+ function materialTargets(a){let type=jobs[a.id]==="wood"?"timber":jobs[a.id]==="stone"?"stone":timber<=stone*1.45?"timber":"stone",h=bridge.heights();
   function targets(k){if(k==="timber")return bridge.trees().filter(t=>root.WorldDesign?root.WorldDesign.treeSite(T,h,t[0],t[1]):T.sample(h,t[0],t[1])>=2).map(t=>({x:t[0],z:t[1],kind:"stockpile",resource:k,id:"timber:"+t[0]+":"+t[1]}));
    let out=[];for(let z=-18;z<=18;z+=2)for(let x=-18;x<=18;x+=2)if(T.sample(h,x,z)>=3.45&&life.dry(x,z))out.push({x,z,kind:"stockpile",resource:k,id:"stone:"+x+":"+z});return out;}
-  let out=targets(type);if(!out.length)out=targets(type==="stone"?"timber":"stone");return out.sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z)).slice(0,16);
+  let out=targets(type);if(!out.length&&!jobs[a.id])out=targets(type==="stone"?"timber":"stone");return out.sort((p,q)=>Math.hypot(p.x-a.x,p.z-a.z)-Math.hypot(q.x-a.x,q.z-a.z)).slice(0,16);
  }
  function deliver(g){const h=bridge.heights();if(g.resource==="timber"&&bridge.trees().some(t=>Math.hypot(t[0]-g.x,t[1]-g.z)<.1&&T.sample(h,t[0],t[1])>=2)){timber=Math.min(100,timber+1);return true;}if(g.resource==="stone"&&T.sample(h,g.x,g.z)>=3.45){stone=Math.min(100,stone+1);return true;}return false;}
  function start(id){let p=projects[id];if(!p||completed.has(id))return "Already developed.";if(project)return "Complete the current project first.";if(!requirement(id))return "Needs "+p.need.toLowerCase()+".";if(!spend(p.cost))return "Not enough materials.";project={id,progress:0};life.announce("Research started: "+p.name+".");return null;}
@@ -77,9 +86,9 @@ function create(bridge,life,saved={}){
  function multiplier(kind){let p=policies[policy];return (kind==="dock"?p.sea:p.food)*(kind==="farm"&&completed.has("agriculture")?1.5:kind==="dock"&&completed.has("navigation")?1.25:1);}
  function canExplore(id){return id==="windward"||id==="home"||completed.has("navigation");}
  function stage(){return Object.keys(posts).length?"Archipelago":completed.has("navigation")?"Maritime settlement":homes()>=8?"Town":homes()>=2?"Village":"Camp";}
- function status(){return {policy,timber:Math.floor(timber),stone:Math.floor(stone),stage:stage(),homes:homes(),project:project?{...project}:null,completed:[...completed],posts:{...posts},ready:Object.fromEntries(Object.keys(projects).map(id=>[id,requirement(id)])),harbour:active("dock"),population:life.agents.length,welcome,growth:Math.floor(growth),growthReady:growthReady(),ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r,timber:Math.floor(r.timber),stone:Math.floor(r.stone),food:Math.floor(r.food),growth:Math.floor(r.growth),cooldown:Math.ceil(r.cooldown),quote:quote(id)}]))};}
- function serialize(){return {version:2,policy,timber,stone,welcome,growth,era,ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r}])),project:project?{...project}:null,completed:[...completed],posts:{...posts}};}
- return {contact,owner,quote,trade,sign,setWelcome,costFor,canBuild,purchase,setPolicy,role,materialTargets,deliver,start,addPost,tick,multiplier,canExplore,status,serialize};
+ function status(){return {jobs:{...jobs},policy,timber:Math.floor(timber),stone:Math.floor(stone),stage:stage(),homes:homes(),project:project?{...project}:null,completed:[...completed],posts:{...posts},ready:Object.fromEntries(Object.keys(projects).map(id=>[id,requirement(id)])),harbour:active("dock"),population:life.agents.length,welcome,growth:Math.floor(growth),growthReady:growthReady(),ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r,timber:Math.floor(r.timber),stone:Math.floor(r.stone),food:Math.floor(r.food),growth:Math.floor(r.growth),cooldown:Math.ceil(r.cooldown),quote:quote(id)}]))};}
+ function serialize(){return {version:3,jobs:{...jobs},policy,timber,stone,welcome,growth,era,ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r}])),project:project?{...project}:null,completed:[...completed],posts:{...posts}};}
+ return {assign,job:id=>jobs[id]||"auto",contact,owner,quote,trade,sign,setWelcome,costFor,canBuild,purchase,setPolicy,role,materialTargets,deliver,start,addPost,tick,multiplier,canExplore,status,serialize};
 }
 root.IslandStrategy={create,policies,projects,costs,postCost,resourceByIsland,factions,populationLimit};
 })(globalThis);

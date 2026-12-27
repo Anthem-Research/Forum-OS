@@ -74,3 +74,16 @@ describe("Island strategy",()=>{
   const {c,bridge}=make();const life=c.IslandLife.create(bridge,null,{expedition:true,landing:{x:0,z:0}});assert.equal(life.strategy,null);
  });
 });
+describe("Individual work",()=>{
+ it("preserves a specific assignment across policy changes and reload",()=>{
+  const {life,s,c,bridge}=make();
+  const person=life.agents[0];
+  assert.ok(s.assign(person.id,"stone"));s.setPolicy("cultivate");
+  assert.equal(s.role(person),"stone");
+  assert.equal(s.materialTargets(person)[0].resource,"stone");
+  const restored=c.IslandLife.create(bridge,life.serialize());
+  assert.equal(restored.strategy.job(person.id),"stone");
+  assert.ok(restored.strategy.assign(person.id,"auto"));
+  assert.equal(restored.strategy.role(person),"food");
+ });
+});
