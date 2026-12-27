@@ -212,7 +212,7 @@ header{inset:14px 15px auto;align-items:start}
 #stage.playing #camera,#stage #camera{background:transparent;right:12px;gap:4px;bottom:118px}
 #stage.playing #camera button,#stage #camera button{background:#193b3de3;color:#fff9e8;border-radius:50%;width:44px;height:44px}
 #stage.playing #camera #home,#stage #camera #home{font-size:12px}
-#stage #play-action{border:2px solid #fffbeb80;background:#193b3df2;color:#fff9ec;font-size:14px;min-width:76px;height:76px;min-height:76px;bottom:24px;right:15px}
+#stage #play-action{border:2px solid #fffbeb80;background:#193b3df2;color:#fff9ec;font-size:14px;min-width:82px;height:82px;min-height:82px;bottom:24px;right:15px}
 #stage #play-action.ready{background:#a74529}
 #stage #joystick{border:1px solid #fffbe7a0;background:#143c432e;width:106px;height:106px;left:15px;bottom:15px}
 #joystick i{border:0}#joystick-knob{background:#fff9e9}
