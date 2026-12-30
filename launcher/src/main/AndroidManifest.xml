@@ -5,6 +5,7 @@
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
     </queries>
     <application android:label="PARC" android:icon="@drawable/parc_icon" android:allowBackup="false" android:theme="@style/Theme.Parc" android:supportsRtl="true">
+        <activity android:name=".EconomyActivity" android:exported="false"/>
         <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>

@@ -73,7 +73,7 @@ public final class HomeActivity extends Activity {
         if(prefs.getBoolean("dial",true)){dial=new DayDial();display.addView(dial,new LinearLayout.LayoutParams(-1,dp(landscape?155:150)));}else dial=null;
         phase=text("",11,muted,false);phase.setLetterSpacing(.15f);display.addView(phase);space(display,10);notice=text("",landscape?23:24,ink,true);notice.setLineSpacing(dp(3),1f);display.addView(notice);space(display,20);battery=text("",12,muted,false);display.addView(battery);
         if(!landscape)space(display,32);featured=column();if(prefs.getBoolean("suggest",true)){label(apps,"NOW");apps.addView(featured);space(apps,22);}
-        label(apps,"LIBRARY");appList=column();apps.addView(appList);renderApps();space(root,18);bars();refresh();
+        label(apps,"ECONOMY");apps.addView(button("Atlas Coin  ↗",()->startActivity(new Intent(this,EconomyActivity.class))));line(apps);space(apps,20);label(apps,"LIBRARY");appList=column();apps.addView(appList);renderApps();space(root,18);bars();refresh();
     }
     private Set<String> visible(){Set<String> fallback=new LinkedHashSet<>();for(String[] a:APPS)fallback.add(a[0]);return new LinkedHashSet<>(prefs.getStringSet("visible",fallback));}
     private String title(String id){for(String[] a:APPS)if(a[0].equals(id))return a[1];return id;}
@@ -99,3 +99,4 @@ public final class HomeActivity extends Activity {
         @Override protected void onDraw(Canvas c){super.onDraw(c);float w=getWidth(),h=getHeight(),cx=w*.5f,cy=h*.50f,r=Math.min(w*.36f,h*.38f);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(dp(1));p.setColor(rule);c.drawCircle(cx,cy,r,p);c.drawLine(cx-r*1.22f,cy,cx+r*1.22f,cy,p);for(int i=0;i<24;i++){double a=(i/24.0)*Math.PI*2-Math.PI/2;float x=(float)Math.cos(a),y=(float)Math.sin(a);p.setColor(i%6==0?muted:rule);c.drawLine(cx+x*(r-dp(i%6==0?7:3)),cy+y*(r-dp(i%6==0?7:3)),cx+x*r,cy+y*r,p);}LocalDateTime now=LocalDateTime.now();double a=(now.getHour()+now.getMinute()/60.0)/24*Math.PI*2-Math.PI/2;float x=cx+(float)Math.cos(a)*r,y=cy+(float)Math.sin(a)*r;p.setColor(ink);c.drawLine(cx,cy,x,y,p);p.setStyle(Paint.Style.FILL);c.drawCircle(x,y,dp(5),p);c.drawCircle(cx,cy,dp(2),p);p.setTextSize(dp(10));p.setColor(muted);p.setTextAlign(Paint.Align.CENTER);c.drawText("00",cx,cy-r-dp(9),p);c.drawText("12",cx,cy+r+dp(15),p);}
     }
 }
+
