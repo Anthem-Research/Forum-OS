@@ -83,4 +83,28 @@ try{
   assert.deepEqual(modes,{edit:true,play:true});
   assert.deepEqual(errors,[]);
   console.log('PASS: WebGL startup, touch joystick, live save and editor/play switching in Chromium.');
+  // Test Classic independently in a temporary browser profile.
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:800,deviceScaleFactor:2,mobile:true});
+  await send('Page.navigate',{url:new URL('/home-world/index.html',url).href});
+  for(let i=0;i<40;i++){await pause(250);if(await evaluate("!!document.querySelector('#place')?.textContent && document.readyState==='complete'"))break;}
+  const readClassic=()=>evaluate("(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide'));return JSON.parse(localStorage.getItem('parc.homeworld.v1'))})()");
+  const player=await readClassic();assert.equal(player.area,'town');
+  const stick=await evaluate("(()=>{let r=document.querySelector('#stick').getBoundingClientRect();return {x:r.left+r.width*.5,y:r.top+r.height*.78}})()");
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{...stick,id:8}]});
+  await pause(550);await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  const moved=await readClassic();assert.ok(Math.hypot(moved.x-player.x,moved.y-player.y)>1);
+  await pause(320);const stopped=await readClassic();assert.equal(stopped.y,moved.y);
+  await evaluate("document.querySelector('#time').click();[...document.querySelectorAll('#body button')].find(b=>b.textContent==='Night').click()");
+  await pause(300);
+  assert.equal(Math.floor((await readClassic()).hour),21);
+  await writeFile('artifacts/island-classic-phone.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:86})).data,'base64'));
+  await send('Emulation.setDeviceMetricsOverride',{width:1024,height:640,deviceScaleFactor:1,mobile:true});
+  await pause(400);
+  await evaluate("document.querySelector('#journal').click()");
+  assert.equal(await evaluate("document.querySelector('#panel').hidden"),false);
+  await evaluate("document.querySelector('#close').click()");
+  await pause(300);
+  await writeFile('artifacts/island-classic-tablet.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:86})).data,'base64'));
+  assert.deepEqual(errors,[]);
+  console.log('PASS Classic: portrait touch, release, save, time selection and landscape Journal.');
 }finally{ws?.close();chrome.kill();server.close();await pause(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

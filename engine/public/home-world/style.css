@@ -59,3 +59,51 @@
 #run[aria-pressed="true"]{outline:2px solid #f7e7a6;outline-offset:2px}nav button{touch-action:manipulation}#journal{white-space:nowrap}#panel #body .choice:focus-visible,#labels button:focus-visible{outline:3px solid #af803e;outline-offset:2px}@media(max-width:599px){nav button{min-width:0;padding:6px 8px;font-size:11px}}
 
 .poly-link{display:inline-grid;place-items:center;text-decoration:none;font:inherit;font-weight:700;color:#385c55;background:#e6ecd0;border:1px solid #78927b;border-radius:5px;padding:7px 10px;min-height:38px;touch-action:manipulation}
+
+
+/* Classic touch layout */
+#world,#stick,#use,#run,#labels button{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#labels .world-gate,#labels .world-label{transition:none}
+#panel{border:1px solid #354e49;border-radius:14px;box-shadow:0 8px 32px #15333342;overscroll-behavior:contain;scroll-padding:12px}
+#panel .heading{position:sticky;top:-1px;background:inherit;z-index:1}
+#panel #close{width:44px;height:44px;flex-shrink:0}
+#body button.choice,#extra button{min-height:46px;touch-action:manipulation;border-radius:8px}
+main:has(#panel:not([hidden])) :is(.controls,header,#interaction,#notice,#labels,#kami-buildbar){visibility:hidden;pointer-events:none}
+#panel.witch-trial{background:#fff5df;width:min(570px,95vw);padding:14px}
+.witch-trial #activity{border:0;border-radius:9px;max-width:100%;height:auto}
+.witch-trial #extra{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.witch-trial #extra button{flex:1;background:#244e4b;color:#fff9e4;font:650 16px system-ui;min-height:50px}
+.witch-trial #body p{margin:6px 0;font-size:15px;line-height:1.35}
+#stick{background:#f8efd9a8;box-shadow:inset 0 0 0 6px #fff9e52b;border:1px solid #365044a6}
+#stick span{opacity:.48}
+#knob{background:#27514deb;border:2px solid #fff9e6;box-shadow:none}
+.controls .right button{box-shadow:0 2px 0 #25463c45;border:1px solid #355648}
+#run[aria-pressed=true]{outline:3px solid #fff4b4}
+@media(orientation:landscape) and (max-height:540px){
+ #panel.witch-trial{display:grid;grid-template-columns:1.55fr 1fr;grid-template-areas:"art head" "art copy" "art buttons";width:min(850px,96vw);align-items:center;gap:4px 14px;padding:10px}
+ .witch-trial .heading{grid-area:head;position:static!important;margin:0}
+ .witch-trial #title{font-size:17px}
+ .witch-trial #body{grid-area:copy}
+ .witch-trial #extra{grid-area:buttons}
+ .witch-trial #activity{grid-area:art;margin:0;width:min(100%,143dvh);justify-self:center}
+}
+main>header .place{background:#fff7e7ee;border:0;border-radius:10px;padding:8px 11px;box-shadow:0 2px 6px #17322b24}
+main>header .place small{display:none}
+main>header .place strong{font:700 16px/1.2 system-ui;margin:0 0 3px}
+main>header nav{gap:2px;background:#203f3df2;padding:3px;border-radius:12px;align-items:center}
+main>header nav :is(button,a){background:none;border:0;box-shadow:none;color:#fff7df;min-height:44px;min-width:42px;font:600 13px system-ui;padding:5px 9px}
+main>header nav :is(button,a):active{background:#477164}
+#interaction,#notice{border:0;border-radius:12px;box-shadow:0 2px 6px #18353726;font:600 13px/1.4 system-ui;padding:8px 12px;pointer-events:none}
+#notice{background:#203e3ef2;color:#fff8e7}
+#labels .gate-icon{width:27px;height:27px;border-radius:50%;font:600 18px system-ui;box-shadow:none;border:1px solid #fff6da}
+#labels .gate-name,#labels .world-label{border:0;box-shadow:none;border-radius:6px;background:#fff7e9ed;font:600 11px/1.25 system-ui;padding:3px 6px}
+@media(max-width:620px){
+ main>header{display:flex;flex-direction:column-reverse;align-items:flex-start;padding:8px;gap:6px}
+ main>header nav{width:100%;max-width:100%;justify-content:flex-start;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ main>header nav :is(button,a){flex:1 0 auto;padding:4px 6px;font-size:12px}
+ main>header .place{max-width:80%;min-width:0;padding:6px 10px}
+ main>header .place strong{font-size:14px}
+ .controls{left:14px;right:14px;bottom:max(18px,env(safe-area-inset-bottom));--stick-size:clamp(96px,28vw,118px);--run-size:58px;--action-size:80px}
+ .controls .right{gap:9px}
+ #interaction{bottom:145px;white-space:normal;text-align:center;width:max-content;max-width:84%}
+}
