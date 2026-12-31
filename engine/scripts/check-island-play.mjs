@@ -89,15 +89,6 @@ try{
   console.log('Actual touch movement:',distance);assert.ok(distance>.25,'Held joystick did not move avatar');
   const modes=await evaluate(`(()=>{document.querySelector('#play-edit').click();let edit=!document.querySelector('#dock').hidden&&document.querySelector('#play-ui').hidden;document.querySelector('#play-edit').click();return {edit,play:document.querySelector('#dock').hidden&&!document.querySelector('#play-ui').hidden};})()`);
   assert.deepEqual(modes,{edit:true,play:true});
-  // Pinch to inspect the full island using the same touch path as the tablet.
-  const pair=dx=>[ {x:500-dx,y:350,id:1},{x:500+dx,y:350,id:2} ];
-  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(190)});
-  for(const dx of [155,130,105,80])await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(dx)});
-  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await pause(1100);
-  const overview=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
-  await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
-
   assert.deepEqual(errors,[]);
   console.log('PASS: WebGL startup, touch joystick, live save and editor/play switching in Chromium.');
   // Test Classic independently in a temporary browser profile.
@@ -122,6 +113,19 @@ try{
   await evaluate("document.querySelector('#close').click()");
   await pause(300);
   await writeFile('artifacts/island-classic-tablet.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:86})).data,'base64'));
+  await send('Emulation.setDeviceMetricsOverride',{width:1000,height:700,deviceScaleFactor:1,mobile:true});
+  await evaluate("localStorage.removeItem('parc.mindatlas.studio.terrain.v1')");
+  await open();await frames(3);
+  // Pinch to inspect the full island using the same touch path as the tablet.
+  const pair=dx=>[ {x:500-dx,y:350,id:0},{x:500+dx,y:350,id:1} ];
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(190)});
+  for(const dx of [155,130,105,80])await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(dx)});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await pause(1100);
+  const overview=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
+  await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
+
+  assert.equal(await evaluate("document.querySelector('#locate').hidden"),false);
   assert.deepEqual(errors,[]);
   console.log('PASS Classic: portrait touch, release, save, time selection and landscape Journal.');
 }finally{ws?.close();chrome.kill();server.close();await pause(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}
