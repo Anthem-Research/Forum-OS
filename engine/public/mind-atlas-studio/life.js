@@ -80,13 +80,45 @@ function steer(dx,dz){let len=Math.hypot(dx,dz);if(!Number.isFinite(len)||len<.0
 function hop(){if(works?.aboard||!dry(player.x,player.z)||player.hop>0)return false;player.hop=.48;return true;}
 function direct(dt){if(safe(player)||!dry(player.x,player.z))return;const v=steering,dx=v.x*6*dt,dz=v.z*6*dt;let q={x:player.x+dx,z:player.z+dz};if(!walkable(player,q)){let a={x:player.x+dx,z:player.z},b={x:player.x,z:player.z+dz};q=Math.abs(dx)>=Math.abs(dz)?(walkable(player,a)?a:walkable(player,b)?b:null):(walkable(player,b)?b:walkable(player,a)?a:null);}if(!q||dist(q,player)<.002){player.moving=false;player.action="Path blocked";return;}player.heading=Math.atan2(q.x-player.x,q.z-player.z);player.x=q.x;player.z=q.z;player.step+=dt*35;player.moving=true;player.action="Exploring";}
 function update(dt){if(paused)return;dt=clamp(dt,0,.1);clock+=dt;for(let a of [player,...agents]){if(a===player&&works?.aboard)continue;if(a===player&&steering)direct(dt);else move(a,dt,a===player?5:1.8);if(a===player)a.hop=Math.max(0,(a.hop||0)-dt);let y=T.height(T.sample(h,a.x,a.z));a.y+=(y-a.y)*Math.min(1,dt*12);}
-for(let a of agents){a.water=Math.max(0,a.water-dt*.61);a.food=Math.max(0,a.food-dt*.40);if(!a.path.length){a.think-=dt;if(a.think<=0){a.think=1.5;think(a);}}}works?.tick(dt);adventure?.tick(dt);strategy?.tick(dt);acc+=dt;if(acc>=1){for(let n of nodes)if(n.kind==="berries"&&active(n))n.stock=Math.min(12,n.stock+acc*(D?D.berryRate(T,h,n,nodes):.28)*(adventure?.weather.rain?1.6:1));acc=0;mark();}}
+for(let a of agents){const ext=houses.find(b=>b.id===a.home)?.extension;a.water=Math.max(0,a.water-dt*(ext==="pump"?.305:.61));a.food=Math.max(0,a.food-dt*(ext==="pantry"?.2:.40));if(!a.path.length){a.think-=dt;if(a.think<=0){a.think=1.5;think(a);}}}works?.tick(dt);adventure?.tick(dt);strategy?.tick(dt);acc+=dt;if(acc>=1){for(let n of nodes)if(n.kind==="berries"&&active(n))n.stock=Math.min(12,n.stock+acc*(D?D.berryRate(T,h,n,nodes):.28)*(adventure?.weather.rain?1.6:1));acc=0;mark();}}
 function walk(x,z){steer(0,0);if(works?.aboard)return works.sail(x,z);let p={x,z,kind:"walk"};if(!dry(x,z)){player.action="That is water. Raise land to make a route.";return false;}if(!goal(player,[p],"Walking")){player.action="No route. Sculpt a gentler connection.";return false;}return true;}
 function place(kind,x,z){if(works&&root.IslandWorks.kinds[kind]){if(strategy&&!strategy.canBuild(kind)){let c=strategy.costFor(kind);return "Requires "+c[0]+" timber and "+c[1]+" stone.";}let err=works.place(kind,x,z);if(!err)strategy?.purchase(kind);return err;}if(!["spring","berries"].includes(kind))return "Unknown resource.";if(adventure?.station&&dist(adventure.station,{x,z})<1.05)return "Leave space around the field station.";if(works?.blocked(x,z,.45))return "Leave space around buildings.";if(houses.some(b=>dist(b,{x,z})<RESOURCE_CLEARANCE))return "Leave clear space around existing shelters.";if(nodes.length>=100||!flat(x,z,.35)||nodes.some(n=>dist(n,{x,z})<.85)){return "Choose a clear, level grassy spot.";}node(kind,{x,z});event(kind==="spring"?"A freshwater spring was introduced.":"Berry bushes were planted.");return null;}
 function inspect(x,z){let p={x,z};selected=[...agents].sort((a,b)=>dist(a,p)-dist(b,p)).find(a=>dist(a,p)<.8)||null;return selected;}
 function quest(a){if(!a)return null;let reachable=k=>!!search(a,[...nodes.filter(n=>n.kind===k&&active(n)&&n.stock>=1),...(k==="berries"&&works?works.foodSources():[])]);if(a.water<45||!reachable("spring"))return {title:"Fresh water",text:a.name+" needs a reachable freshwater spring.",tool:"spring"};if(a.food<40||!reachable("berries"))return {title:"Food for the village",text:a.name+" needs a reachable patch of berries.",tool:"berries"};if(!a.home){if(!search(a,timber())&&a.wood<3)return {title:"A little forest",text:a.name+" needs trees to gather branches for a home.",tool:"tree"};if(a.wood>=3&&!search(a,shelterSite(a)))return {title:"Room to build",text:a.name+" needs clear, level land for a home.",tool:"flatten"};return {title:"A home of my own",text:a.name+" is gathering branches and looking for flat land. Leave room for a house.",tool:null};}return {title:"A home on the island",text:a.name+" has a home and can look after their basic needs.",tool:null};}
 function serialize(){function pack(a){return {x:a.x,z:a.z,food:a.food,water:a.water,wood:a.wood,home:a.home};}return {serial,clock,player:pack(player),agents:agents.map(pack),nodes:nodes.map(n=>({...n})),houses:houses.map(b=>({...b})),events:events.slice(),...(works?{works:works.serialize()}:{}),...(adventure?{adventure:adventure.serialize()}:{}),...(strategy?{strategy:strategy.serialize()}:{})};}
-const api={mark,admit,takeFood,update,refresh,walk,steer,hop,place,announce:event,get adventure(){return adventure},get strategy(){return strategy},get works(){return works},inspect,quest,serialize,restore,flat,dry,search,get player(){return player},get agents(){return agents},get nodes(){return nodes},get houses(){return houses},get events(){return events},get selected(){return selected},get clock(){return clock},get revision(){return revision},get paused(){return paused},set paused(v){paused=!!v},takeChanged(){let c=changed;changed=false;return c;}};
+// One errand at a time. Keep the target on the house so save/undo follow the terrain.
+function errand(){
+ const house=houses.find(b=>b.request&&agents.some(a=>a.home===b.id)&&flat(b.x,b.z,.65));
+ if(!house)return null;
+ const r=house.request,owner=agents.find(a=>a.home===house.id);
+ const target=r.back?house:r;
+ return {house,owner,target,ready:dist(player,target)<1.35,title:r.back?"Return to "+owner.name:r.name};
+}
+function ask(b,kind){
+ if(!houses.includes(b)||!agents.some(a=>a.home===b.id)||b.extension||errand())return false;
+ const targets=kind==="wood"?timber():nodes.filter(n=>n.kind===kind&&active(n)&&n.stock>=1);
+ const best=search(player,targets)?.target;
+ if(!best||!search(best,[b]))return false;
+ b.request={x:best.x,z:best.z,id:best.id,kind,name:{wood:"Find a fallen branch",spring:"Fill the water jug",berries:"Pick berries"}[kind]};
+ event(b.request.name);return true;
+}
+function finishStep(choice){
+ const task=errand();
+ if(!task||!task.ready||paused||works?.aboard)return false;
+ const b=task.house,r=b.request;
+ if(!r.back){
+  const n=(r.kind==="wood"?timber():nodes).find(n=>n.id===r.id&&active(n));
+  if(!n||n.stock<1){delete b.request;event("That spot has changed. Ask again for a new route.");return false;}
+  if(r.kind==="berries")n.stock--;
+  r.back=true;event("Take it home to "+task.owner.name+".");
+ }else{
+  if(!["pantry","pump"].includes(choice))return false;
+  delete b.request;b.extension=choice;
+  event(task.owner.name+" built a "+(choice==="pump"?"wind pump.":"pantry."));
+ }
+ return true;
+}
+const api={ask,errand,finishStep,mark,admit,takeFood,update,refresh,walk,steer,hop,place,announce:event,get adventure(){return adventure},get strategy(){return strategy},get works(){return works},inspect,quest,serialize,restore,flat,dry,search,get player(){return player},get agents(){return agents},get nodes(){return nodes},get houses(){return houses},get events(){return events},get selected(){return selected},get clock(){return clock},get revision(){return revision},get paused(){return paused},set paused(v){paused=!!v},takeChanged(){let c=changed;changed=false;return c;}};
 if(root.IslandWorks)works=root.IslandWorks.create(bridge,api,saved?.works);if(root.IslandAdventure)adventure=root.IslandAdventure.create(bridge,api,saved?.adventure);if(root.IslandStrategy&&!options.expedition)strategy=root.IslandStrategy.create(bridge,api,saved?.strategy);return api;
 }
 root.IslandLife={create};

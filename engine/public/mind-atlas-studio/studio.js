@@ -70,10 +70,10 @@ function setGroup(g){group=g;document.querySelectorAll("[data-group]").forEach(b
 $("sculpt-tab").onclick=()=>{setGroup("sculpt");setTool("raise");};
 $("build-tab").onclick=()=>{setGroup("build");setTool("tree");};
 let freeView=false;
-function setTool(t){freeView=false;$("council").hidden=true;$("journal").hidden=true;let previous=tool;clearMotion();endStroke();if(buildTools.includes(t))setGroup("build");else if(["raise","lower","stretch","flatten","smooth"].includes(t))setGroup("sculpt");tool=t;overview=false;$("stage").classList.toggle("playing",t==="walk");$("play-ui").hidden=t!=="walk";$("dock").hidden=t==="walk";$("play-edit").textContent=t==="walk"?"Build":"Explore";let picker=$("species-picker");if(picker)picker.hidden=t!=="tree";document.querySelectorAll("[data-tool]").forEach(b=>{let active=b.dataset.tool===t;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});$("hint").textContent=t==="tree"&&selectedSpecies&&speciesRegistry[selectedSpecies]?"Paint "+speciesRegistry[selectedSpecies].name+" on grassy land.":descriptions[t];if(life.strategy&&globalThis.IslandStrategy?.costs[t]){let c=life.strategy.costFor(t);$("hint").textContent+=" · "+c[0]+" timber + "+c[1]+" stone";}canvas.style.cursor=t==="move"?"grab":t==="walk"?"pointer":"crosshair";if(t==="walk"){if(previous!=="walk"||zoom>24)zoom=18;focus=[life.player.x,life.player.y+.6,life.player.z];}if(t!=="walk"){if(previous==="walk")zoom=Math.max(zoom,29);hideInspect();hideFacility();}playUIAt=-Infinity;}
+function setTool(t){freeView=false;$("council").hidden=true;$("journal").hidden=true;let previous=tool;clearMotion();endStroke();if(buildTools.includes(t))setGroup("build");else if(["raise","lower","stretch","flatten","smooth"].includes(t))setGroup("sculpt");tool=t;overview=false;$("stage").classList.toggle("playing",t==="walk");$("play-ui").hidden=t!=="walk";$("dock").hidden=t==="walk";$("play-edit").title=t==="walk"?"Build":"Finish building";$("play-edit").setAttribute("aria-label",$("play-edit").title);let picker=$("species-picker");if(picker)picker.hidden=t!=="tree";document.querySelectorAll("[data-tool]").forEach(b=>{let active=b.dataset.tool===t;b.classList.toggle("active",active);b.setAttribute("aria-pressed",String(active));});$("hint").textContent=t==="tree"&&selectedSpecies&&speciesRegistry[selectedSpecies]?"Paint "+speciesRegistry[selectedSpecies].name+" on grassy land.":descriptions[t];if(life.strategy&&globalThis.IslandStrategy?.costs[t]){let c=life.strategy.costFor(t);$("hint").textContent+=" · "+c[0]+" timber + "+c[1]+" stone";}canvas.style.cursor=t==="move"?"grab":t==="walk"?"pointer":"crosshair";if(t==="walk"){if(previous!=="walk"||zoom>24)zoom=18;focus=[life.player.x,life.player.y+.6,life.player.z];}if(t!=="walk"){if(previous==="walk")zoom=Math.max(zoom,29);hideInspect();hideFacility();}playUIAt=-Infinity;}
 document.querySelectorAll("[data-tool]").forEach(b=>b.onclick=()=>setTool(b.dataset.tool));$("brush").oninput=e=>radius=Number(e.target.value);refreshSpecies();let pickerSelect=$("species-select");if(pickerSelect)pickerSelect.onchange=()=>{selectedSpecies=speciesRegistry[pickerSelect.value]?pickerSelect.value:"";if(tool==="tree")setTool(tool);};
 if(S&&typeof URLSearchParams!=="undefined"&&globalThis.location){let requested=new URLSearchParams(location.search).get("species");if(requested&&speciesRegistry[requested]){selectedSpecies=requested;if(pickerSelect)pickerSelect.value=requested;tool="tree";}}
-if(life.works?.aboard||atlas.active!==E.HOME)tool="walk";setTool(tool);$("play-edit").onclick=()=>setTool(tool==="walk"?"raise":"walk");
+if(life.works?.aboard||atlas.active!==E.HOME)tool="walk";setTool(tool);$("play-edit").onclick=()=>{hideFacility();hideInspect();setTool(tool==="walk"?"raise":"walk");};
 function panBy(dx,dy){
  const a=axes(),scale=2*spans()[1]/canvas.getBoundingClientRect().height;
  freeView=true;
@@ -86,9 +86,10 @@ canvas.addEventListener("pointermove",e=>{if(pointers.size&&!pointers.has(e.poin
  panBy(cx-gesture.x,cy-gesture.y);zoom=clamp(zoom*gesture.d/g.d,10,60);
  yaw+=Math.atan2(Math.sin(g.theta-gesture.theta),Math.cos(g.theta-gesture.theta));
  panBy(g.x-cx,g.y-cy);gesture=g;hover=null;return;}if(!drag){if(tool!=="walk"&&tool!=="move")hover=pick(e.clientX,e.clientY);return;}if(drag.kind==="tap"){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>12){if(drag.tool==="walk"){drag.kind="pan";panBy(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;}else drag.cancel=true;}return;}if(drag.kind==="pan"){panBy(e.clientX-drag.x,e.clientY-drag.y);drag.x=e.clientX;drag.y=e.clientY;return;}if(drag.kind==="view"){yaw-=(e.clientX-drag.x)*.006;angle=clamp(angle+(e.clientY-drag.y)*.004,.46,1.25);drag.x=e.clientX;drag.y=e.clientY;return;}drag.x=e.clientX;drag.y=e.clientY;hover=pick(e.clientX,e.clientY);paintAt(hover,.045);});
-function release(e){if(!pointers.has(e.pointerId))return;if(e.type==="pointerup"&&drag&&drag.kind==="tap"&&!drag.cancel&&pointers.size===1){const p=pick(e.clientX,e.clientY);if(p){if(drag.tool==="walk"){if(life.works?.aboard){overview=false;freeView=false;hideInspect();hideFacility();life.walk(p[0],p[1]);}else{let a=screenPerson(e.clientX,e.clientY),s=screenFacility(e.clientX,e.clientY),wild=screenWildlife(e.clientX,e.clientY);overview=false;freeView=false;if(wild&&!a){hideInspect();hideFacility();let spec=globalThis.IslandAdventure.species[wild.kind];if(life.adventure.record(wild))save();else announcePlay(spec.name+" · "+wild.mode);if(spec.land)life.walk(wild.x,wild.z);}else if(a){hideFacility();selected=a.id;showInspect(a);}else if(s){hideInspect();showFacility(s);life.walk(s.x,s.z);}else{hideInspect();hideFacility();life.walk(p[0],p[1]);}}}else{let prev=state(),err=life.place(drag.tool,p[0],p[1]);if(err){$("hint").textContent=err;}else{undo.push(prev);if(undo.length>24)undo.shift();redo=[];buttons();lifeDirty=true;if(drag.tool==="spring")dirty=true;schedule();$("hint").textContent=descriptions[drag.tool];}}}}pointers.delete(e.pointerId);if(pointers.size<2){gesture=null;endStroke();}if(e.pointerType!=="mouse")hover=null;}
+function release(e){if(!pointers.has(e.pointerId))return;if(e.type==="pointerup"&&drag&&drag.kind==="tap"&&!drag.cancel&&pointers.size===1){const p=pick(e.clientX,e.clientY);if(p){if(drag.tool==="walk"){if(life.works?.aboard){overview=false;freeView=false;hideInspect();hideFacility();life.walk(p[0],p[1]);}else{const hit=hitAt(e.clientX,e.clientY);
+ if(hit)tapObject(hit);else{dismiss();approach({x:p[0],z:p[1]});}}}else{let prev=state(),err=life.place(drag.tool,p[0],p[1]);if(err){$("hint").textContent=err;}else{undo.push(prev);if(undo.length>24)undo.shift();redo=[];buttons();lifeDirty=true;if(drag.tool==="spring")dirty=true;schedule();$("hint").textContent=descriptions[drag.tool];}}}}pointers.delete(e.pointerId);if(pointers.size<2){gesture=null;endStroke();}if(e.pointerType!=="mouse")hover=null;}
 canvas.addEventListener("pointerup",release);canvas.addEventListener("pointercancel",release);canvas.addEventListener("lostpointercapture",release);canvas.addEventListener("pointerleave",()=>{if(!drag)hover=null;});canvas.addEventListener("contextmenu",e=>e.preventDefault());canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=clamp(zoom*Math.exp(e.deltaY*.001),12,70);},{passive:false});
-$("left").onclick=()=>yaw-=Math.PI/6;$("right").onclick=()=>yaw+=Math.PI/6;$("near").onclick=()=>zoom=clamp(zoom*.82,12,70);$("far").onclick=()=>zoom=clamp(zoom*1.22,12,70);$("home").onclick=()=>{freeView=false;if(tool==="walk"&&overview){overview=false;zoom=18;focus=[life.player.x,life.player.y+.6,life.player.z];}else{overview=tool==="walk";zoom=43;yaw=Math.PI/4;angle=.66;focus=[0,.3,0];}};$("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){$("status").textContent="Full screen not supported";}};
+$("full").onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen();}catch(e){$("status").textContent="Full screen not supported";}};
 function chartText(id){return id===E.HOME?"Home island":E.byId(id)?.name||"Uncharted island";}
 function drawChart(){let c=$("chart-map"),ctx=c.getContext("2d");if(!ctx)return;let w=c.width,h=c.height;
  ctx.fillStyle="#e5eddf";ctx.fillRect(0,0,w,h);ctx.strokeStyle="#b7c8bd";ctx.lineWidth=.65;for(let x=0;x<w;x+=30){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=0;y<h;y+=30){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
@@ -166,8 +167,8 @@ function sailFrame(dt){
  $("port-range").textContent=Math.ceil(100*Math.hypot(p.x-c.x,p.y-c.y))+" m  ·  "+(moving?"Under sail":"Tap the water to steer");
 }
 
-function completeVoyage(){finishPassage();const prev=atlas.active,id=atlas.arrive();if(!id)return;if(id===E.HOME){if(homeSimulation)homeSave.life=homeSimulation.serialize();homeSimulation=null;}else {if(prev===E.HOME||!homeSimulation)startHomeSimulation();homeStrategy()?.contact(id);}let w=id===E.HOME?homeSave:atlas.world(id);useWorld(w,id);life.paused=false;$("pause").textContent="Ⅱ";$("pause").setAttribute("aria-pressed","false");$("pause").setAttribute("aria-label","Pause island life");undo=[];redo=[];buttons();hideInspect();hideFacility();$("journal").hidden=true;$("chart-close").disabled=false;$("chart-voyage").hidden=true;$("chart-screen").hidden=true;fieldTarget=null;fieldNear=null;fieldMessage="";feedback="";feedbackUntil=0;fieldDirty=true;dirty=true;lifeDirty=true;forestDirty=true;hover=null;focus=[0,.3,0];yaw=Math.PI/4;angle=.66;zoom=52;refreshSpecies();setTool("walk");updateLocationUI();save();}
-function updateLocationUI(){let away=atlas.active!==E.HOME;$("island-title").textContent=away?chartText(atlas.active):"Home island";$("island-subtitle").textContent=away?(foreignSettlement(atlas.active)?.name||"Expedition")+" · "+E.byId(atlas.active).bearing:"Home island";$("reset").disabled=away;$("council-toggle").hidden=!homeStrategy();$("council").hidden=true; $("journal-toggle").textContent="Journal"; $("journal-toggle").setAttribute("aria-label","Island notebook"); $("journal-toggle").title="Island notebook"; notebookStamp=""; $("field-panel").hidden=!away;$("field-markers").hidden=!away;$("field-result").textContent="";$("field-markers").replaceChildren();fieldButtons=[];for(let s of fieldSites){let b=document.createElement("button");b.textContent=s.name;b.setAttribute("aria-label","Walk to "+s.name);b.onclick=()=>walkToSite(s);$("field-markers").append(b);fieldButtons.push({s,b});}if(away)updateField();}
+function completeVoyage(){finishPassage();const prev=atlas.active,id=atlas.arrive();if(!id)return;if(id===E.HOME){if(homeSimulation)homeSave.life=homeSimulation.serialize();homeSimulation=null;}else {if(prev===E.HOME||!homeSimulation)startHomeSimulation();homeStrategy()?.contact(id);}let w=id===E.HOME?homeSave:atlas.world(id);useWorld(w,id);life.paused=false;$("pause").setAttribute("aria-pressed","false");$("pause").setAttribute("aria-label","Pause island life");undo=[];redo=[];buttons();hideInspect();hideFacility();$("journal").hidden=true;$("chart-close").disabled=false;$("chart-voyage").hidden=true;$("chart-screen").hidden=true;fieldTarget=null;fieldNear=null;fieldMessage="";feedback="";feedbackUntil=0;fieldDirty=true;dirty=true;lifeDirty=true;forestDirty=true;hover=null;focus=[0,.3,0];yaw=Math.PI/4;angle=.66;zoom=52;refreshSpecies();setTool("walk");updateLocationUI();save();}
+function updateLocationUI(){let away=atlas.active!==E.HOME;$("island-title").textContent=away?chartText(atlas.active):"Home island";$("island-subtitle").textContent=away?(foreignSettlement(atlas.active)?.name||"Expedition")+" · "+E.byId(atlas.active).bearing:"Home island";$("reset").disabled=away;$("council-toggle").hidden=!homeStrategy();$("council").hidden=true;  $("journal-toggle").setAttribute("aria-label","Island notebook"); $("journal-toggle").title="Island notebook"; notebookStamp=""; $("field-panel").hidden=!away;$("field-markers").hidden=!away;$("field-result").textContent="";$("field-markers").replaceChildren();fieldButtons=[];for(let s of fieldSites){let b=document.createElement("button");b.textContent=s.name;b.setAttribute("aria-label","Walk to "+s.name);b.onclick=()=>walkToSite(s);$("field-markers").append(b);fieldButtons.push({s,b});}if(away)updateField();}
 function fieldNotes(){return atlas.entry(atlas.active)?.notes||[];}
 function nextSite(){return fieldSites.find(s=>!fieldNotes().some(n=>n.id===s.id));}
 function walkToSite(s){if(!s)return;fieldTarget=s;setTool("walk");if(!life.walk(s.x,s.z)){fieldMessage="No land route. Sculpt a gentle connection, or approach from another direction.";}else fieldMessage="Walking to "+s.name;updateField();}
@@ -190,7 +191,8 @@ window.addEventListener("keyup",e=>{if(moveKeys.has(e.key))keys.delete(e.key);})
 window.addEventListener("blur",clearMotion);
 let wasSteering=false;
 function moveInput(){if(tool!=="walk"||atlas.pending||!$("chart-screen").hidden||!$("council").hidden||!$("journal").hidden||life.paused){if(wasSteering){life.steer(0,0);wasSteering=false;}return;}let x=stick.x+(keys.has("ArrowRight")||keys.has("d")?1:0)-(keys.has("ArrowLeft")||keys.has("a")?1:0),y=stick.y+(keys.has("ArrowDown")||keys.has("s")?1:0)-(keys.has("ArrowUp")||keys.has("w")?1:0),n=Math.hypot(x,y);if(n>.065){overview=false;freeView=false;let strength=Math.pow(Math.min(1,(n-.065)/.935),1.35),c=Math.cos(yaw),s=Math.sin(yaw),z=y/Math.sin(angle),scale=strength/Math.hypot(x,z);life.steer((c*x+s*z)*scale,(-s*x+c*z)*scale);wasSteering=true;}else if(wasSteering){life.steer(0,0);wasSteering=false;}}
-function playGoal(){if(life.works?.aboard)return {title:"At sea",detail:"Sail with the joystick",target:null};let s=atlas.active!==E.HOME?nextSite():null;if(s)return {title:"Explore "+chartText(atlas.active),detail:"Field sites "+fieldNotes().length+"/"+fieldSites.length,target:s};return life.adventure?.objective()||{title:"Explore the island",detail:"Tap a place or move the joystick",target:null};}
+function playGoal(){if(life.works?.aboard)return {title:"At sea",detail:"Sail with the joystick",target:null};const t=life.errand();if(t)return {title:t.title,detail:t.owner.name,target:{x:t.target.x,z:t.target.z,name:t.title}};
+ let s=atlas.active!==E.HOME?nextSite():null;if(s)return {title:"Explore "+chartText(atlas.active),detail:"Field sites "+fieldNotes().length+"/"+fieldSites.length,target:s};return life.adventure?.objective()||{title:"Explore the island",detail:"Tap a place or move the joystick",target:null};}
 function nearSettler(){return life.agents.find(s=>Math.hypot(s.x-life.player.x,s.z-life.player.z)<1.35);}
 function nearHarbour(){return life.works?.sites.find(s=>s.kind==="dock"&&life.works.active(s)&&Math.hypot(life.player.x-s.x,life.player.z-s.z)<=1.35&&Math.hypot(s.boat.x-s.bx,s.boat.z-s.bz)<=.4);}
 function announcePlay(message){feedback=message;feedbackUntil=last+4200;$("play-notice").textContent=message;}
@@ -198,23 +200,140 @@ function nearbyWork(){
  if(!life.strategy||life.works?.aboard||life.paused)return null;
  return life.strategy.districts().find(b=>b.building&&Math.hypot(life.player.x-b.x,life.player.z-b.z)<1.3);
 }
-function playAction(){if(tool!=="walk"||atlas.pending||!$("chart-screen").hidden||!$("council").hidden)return;if(life.works?.aboard){let marine=life.adventure?.nearest(2.1);if(marine&&!life.adventure.report().find(r=>r.kind===marine.kind)?.observed){if(life.adventure.record(marine)){save();announcePlay(life.adventure.message);}return;}$("fish").onclick();announcePlay($("sea-note").textContent);return;}if(atlas.active!==E.HOME)updateField();if(fieldNear){$("field-action").onclick();announcePlay(fieldMessage);return;}let harbour=nearHarbour();if(harbour){if(!life.works.board(harbour.id)){clearMotion();hideFacility();save();}return;}const work=nearbyWork();
+function playAction(){if(tool!=="walk"||atlas.pending||!$("chart-screen").hidden||!$("council").hidden)return;if(life.works?.aboard){let marine=life.adventure?.nearest(2.1);if(marine&&!life.adventure.report().find(r=>r.kind===marine.kind)?.observed){if(life.adventure.record(marine)){save();announcePlay(life.adventure.message);}return;}$("fish").onclick();announcePlay($("sea-note").textContent);return;}if(atlas.active!==E.HOME)updateField();if(fieldNear){$("field-action").onclick();announcePlay(fieldMessage);return;}if(taskAction())return;let harbour=nearHarbour();if(harbour){if(!life.works.board(harbour.id)){clearMotion();hideFacility();save();}return;}const work=nearbyWork();
  if(work&&life.strategy.build(work)){save();announcePlay(work.building?"Building · "+work.building.done+" / "+work.building.total:life.events[0]);return;}
  let a=life.adventure;if(a?.context()?.kind==="station"){$("journal-toggle").onclick();return;}if(a?.context()){if(a.action()){save();}if(a.message)announcePlay(a.message);return;}let person=nearSettler();if(person){if(atlas.active!==E.HOME&&foreignSettlement(atlas.active)){councilTab("world");$("council-toggle").onclick();return;}selected=person.id;showInspect(person);return;}life.hop();}
 $("play-action").onclick=playAction;
-function goGoal(){freeView=false;overview=false;let g=playGoal(),q=g.target;if(!q)return;clearMotion();if(q.kind&&fieldSites.includes(q)){walkToSite(q);if(fieldMessage.startsWith("No land"))announcePlay(fieldMessage);return;}if(!life.walk(q.x,q.z))announcePlay("No land route. Go around or sculpt a connection.");}
+function goGoal(){freeView=false;overview=false;let g=playGoal(),q=g.target;if(!q)return;clearMotion();if(q.kind&&fieldSites.includes(q)){walkToSite(q);if(fieldMessage.startsWith("No land"))announcePlay(fieldMessage);return;}if(taskAction())return;if(!life.walk(q.x,q.z))announcePlay("No land route. Go around or sculpt a connection.");}
 $("goal-next").onclick=goGoal;$("goal-arrow").onclick=goGoal;
-function updatePlayUI(now){if(tool!=="walk")return;if(now-playUIAt>=100&&atlas.active!==E.HOME)updateField();let a=life.adventure,g=playGoal(),c=a?.context(),board=nearHarbour(),aboard=!!life.works?.aboard;if(now-playUIAt>=100){playUIAt=now;$("goal-title").textContent=g.title;$("goal-detail").textContent=g.detail;$("goal-next").hidden=!g.target;let marine=aboard?a?.nearest(2.1):null,unseen=marine&&!a.report().find(r=>r.kind===marine.kind)?.observed;let label=aboard?(unseen?"Observe":"Fish"):fieldNear?"Observe":board?"Board":nearbyWork()?"Help":c?.label||(nearSettler()?"Talk":"Jump");$("play-action").textContent=label;$("play-action").setAttribute("aria-label",label);$("play-action").classList.toggle("ready",label!=="Jump");$("play-notice").textContent=now<feedbackUntil?feedback:a?.message||(wasSteering&&life.player.action==="Path blocked"?"Go around or sculpt a connection.":"");}
+function updatePlayUI(now){if(tool!=="walk")return;if(now-playUIAt>=100&&atlas.active!==E.HOME)updateField();let a=life.adventure,g=playGoal(),c=a?.context(),board=nearHarbour(),aboard=!!life.works?.aboard;if(now-playUIAt>=100){playUIAt=now;$("locate").hidden=!freeView;$("goal-title").textContent=g.title;$("goal-detail").textContent=g.detail;$("goal-next").hidden=!g.target;let marine=aboard?a?.nearest(2.1):null,unseen=marine&&!a.report().find(r=>r.kind===marine.kind)?.observed;let label=aboard?(unseen?"Observe":"Fish"):fieldNear?"Observe":life.errand()?.ready?(life.errand().house.request.back?"Choose":"Collect"):board?"Board":nearbyWork()?"Help":c?.label||(nearSettler()?"Talk":"Jump");$("play-action").textContent=label;$("play-action").setAttribute("aria-label",label);$("play-action").classList.toggle("ready",label!=="Jump");$("play-notice").textContent=now<feedbackUntil?feedback:a?.message||(wasSteering&&life.player.action==="Path blocked"?"Go around or sculpt a connection.":"");}
  let b=$("goal-arrow"),q=g.target;if(freeView||overview||!q||aboard||!life.dry(q.x,q.z)){b.hidden=true;return;}let r=canvas.getBoundingClientRect(),a0=axes(),sp=spans(),delta=[q.x-focus[0],T.height(T.sample(heights,q.x,q.z))+.95-focus[1],q.z-focus[2]],x=r.width*(.5+dot(delta,a0.r)/(2*sp[0])),y=r.height*(.5-dot(delta,a0.u)/(2*sp[1])),cx=clamp(x,70,r.width-70),cy=clamp(y,90,r.height-112);b.hidden=Math.hypot(life.player.x-q.x,life.player.z-q.z)<1.25;b.style.left=cx+"px";b.style.top=cy+"px";let off=Math.hypot(x-cx,y-cy)>25,dx=x-r.width/2,dy=y-r.height/2,arrow=Math.abs(dx)>Math.abs(dy)?dx<0?"←":"→":dy<0?"↑":"↓";b.textContent=(off?arrow:"↓")+" "+(q.name||"Field site");
 }
 function updatePositionTags(){let a=axes(),sp=spans(),rect=canvas.getBoundingClientRect(),notes=fieldNotes();for(let {s,b} of fieldButtons){let v=T.sample(heights,s.x,s.z),q=[s.x-focus[0],T.height(v)+1.45-focus[1],s.z-focus[2]],x=rect.width*(.5+dot(q,a.r)/(2*sp[0])),y=rect.height*(.5-dot(q,a.u)/(2*sp[1]));b.hidden=tool!=="walk"||v<1||x<35||x>rect.width-35||y<78||y>rect.height-125;b.style.left=x+"px";b.style.top=y+"px";b.classList.toggle("observed",notes.some(n=>n.id===s.id));}}
 function outpostLocation(){let kind=homeStrategy()?.status().posts?.[atlas.active];if(!kind)return null;let best=null,score=Infinity;for(let z=-17;z<=17;z+=.75)for(let x=-17;x<=17;x+=.75){if(!life.flat(x,z,.8)||fieldSites.some(s=>Math.hypot(s.x-x,s.z-z)<2)||trees.some(t=>Math.hypot(t[0]-x,t[1]-z)<1.1))continue;let d=Math.hypot(x+5,z-8);if(d<score){best={x,z,kind};score=d;}}return best;}
 function updateFieldArt(){if(!fieldDirty)return;dispose(fieldMesh);fieldMesh=null;if(fieldSites.length){let m=globalThis.IslandArt.fieldSites(fieldSites,heights,fieldNotes(),outpostLocation());fieldMesh=buffer(m.p,m.n,m.c);}fieldDirty=false;}
-function screenWildlife(px,py){if(!life.adventure)return null;let rect=canvas.getBoundingClientRect(),a=axes(),sp=spans(),best=null,d0=23;for(let b of life.adventure.animals){let kind=b.kind,y=T.height(T.sample(heights,b.x,b.z))+(kind==="gull"?2.1:kind==="deer"?.65:kind==="butterfly"?.45:.20),q=[b.x-focus[0],y-focus[1],b.z-focus[2]],x=rect.left+rect.width*(.5+dot(q,a.r)/(2*sp[0])),y0=rect.top+rect.height*(.5-dot(q,a.u)/(2*sp[1])),d=Math.hypot(px-x,py-y0);if(d<d0){d0=d;best=b;}}return best;}
-function screenPerson(px,py){let rect=canvas.getBoundingClientRect(),a=axes(),sp=spans(),best=null,dist=28;for(let b of life.agents){if(!life.dry(b.x,b.z))continue;let q=[b.x-focus[0],b.y+.55-focus[1],b.z-focus[2]],x=rect.left+rect.width*(.5+dot(q,a.r)/(2*sp[0])),y=rect.top+rect.height*(.5-dot(q,a.u)/(2*sp[1])),d=Math.hypot(px-x,py-y);if(d<dist){dist=d;best=b;}}return best;}
-function screenFacility(px,py){if(!life.works)return null;let rect=canvas.getBoundingClientRect(),a=axes(),sp=spans(),best=null,dist=33;for(let b of life.works.sites){if(!life.works.active(b))continue;let q=[b.x-focus[0],T.height(T.sample(heights,b.x,b.z))+(b.kind==="mill"?.8:.25)-focus[1],b.z-focus[2]],x=rect.left+rect.width*(.5+dot(q,a.r)/(2*sp[0])),y=rect.top+rect.height*(.5-dot(q,a.u)/(2*sp[1])),d=Math.hypot(px-x,py-y);if(d<dist){dist=d;best=b;}}return best;}
+// Compare projected distances instead of selecting every person ahead of every building.
+function hitAt(px,py){
+ const rect=canvas.getBoundingClientRect(),a=axes(),sp=spans();
+ let best=null,score=Infinity;
+ function test(type,b,h,r=22,bias=0){
+  if(!b)return;
+  const y=T.height(T.sample(heights,b.x,b.z))+h;
+  const q=[b.x-focus[0],y-focus[1],b.z-focus[2]];
+  const d=Math.hypot(px-rect.left-rect.width*(.5+dot(q,a.r)/(2*sp[0])),py-rect.top-rect.height*(.5-dot(q,a.u)/(2*sp[1])));
+  if(d<=r&&d+bias<score&&(type!=="tree"||globalThis.WorldDesign?.treeSite(T,heights,b.x,b.z))){score=d+bias;best={type,b};}
+ }
+ for(const b of life.agents)test("person",b,.49,24,-4);
+ for(const b of life.houses)if(life.flat(b.x,b.z,.65))test("house",b,b.loft?.86:.55,25);
+ for(const b of life.works?.sites||[]){test("facility",b,b.kind==="mill"?.8:.25,26);if(b.boat)test("facilityBoat",b.boat,.23);}
+ for(const b of life.nodes)if(life.dry(b.x,b.z))test(b.kind,b,.22);
+ const ad=life.adventure;
+ test("station",ad?.station,.7);test("camp",ad?.camp,.3);test("pet",ad?.pet,.2);
+ for(const b of ad?.animals||[])test("animal",b,b.kind==="gull"?2.1:b.kind==="deer"?.65:b.kind==="butterfly"?.45:.2,21,2);
+ for(const t of trees)test("tree",{x:t[0],z:t[1]},.8*t[2],17,6);
+ return best;
+}
+function option(box,label,fn){
+ const button=civicElement("button",label);button.onclick=fn;box.append(button);
+}
+function dismiss(){hideInspect();hideFacility();$("journal").hidden=true;$("council").hidden=true;}
+function approach(b){
+ dismiss();freeView=false;overview=false;
+ if(!life.walk(b.x,b.z))announcePlay("No path here. Try another side.");
+}
+function siteCard(name,copy){
+ dismiss();clearMotion();$("facility").hidden=false;$("board").hidden=true;
+ $("facility-name").textContent=name;$("facility-status").textContent=copy;
+ const box=$("site-choices");box.replaceChildren();return box;
+}
+function openHome(b){
+ dismiss();selectedHome=b.id;councilTab("homes");$("council-toggle").onclick();
+}
+function showReward(){
+ const task=life.errand();if(!task)return;
+ const box=siteCard(task.owner.name+"’s home","“We have room for one addition. A pantry makes our food last longer. A wind pump keeps our water tank full.”");
+ for(const [key,label] of [["pantry","Build pantry"],["pump","Build wind pump"]])option(box,label,()=>{
+  if(life.finishStep(key)){dismiss();save();announcePlay(life.events[0]);}
+  else $("facility-status").textContent="Resume play and stand by the house.";
+ });
+}
+function taskAction(){
+ const t=life.errand();if(!t?.ready||life.works?.aboard)return false;
+ if(life.paused){announcePlay("Resume play first.");return true;}
+ if(t.house.request.back)showReward();
+ else{dismiss();const ok=life.finishStep();save();announcePlay(life.events[0]);if(ok)goGoal();}
+ return true;
+}
+function household(box,b){
+ if(!life.strategy||!b)return;
+ option(box,"Manage home",()=>openHome(b));
+ const t=life.errand();
+ if(t){
+  option(box,t.ready?(t.house.request.back?"Choose reward":"Collect"):t.title,()=>{dismiss();if(!taskAction())goGoal();});
+  if(t.house===b)option(box,"End quest",()=>{delete b.request;dismiss();save();announcePlay("Quest ended.");});
+ }else if(!b.extension){
+  const types=["wood","spring","berries"],index=Number(b.owner.split("-")[1])%3;
+  option(box,"Take quest",()=>{
+   for(let i=0;i<3;i++)if(life.ask(b,types[(index+i)%3])){dismiss();save();announcePlay(life.events[0]);goGoal();return;}
+   announcePlay("Connect the house to a tree, spring or berries.");dismiss();
+  });
+ }
+}
+function tapObject(hit){
+ const {type,b}=hit;
+ dismiss();clearMotion();
+ if(type==="person"){selected=b.id;showInspect(b);return;}
+ if(type==="facility"||type==="facilityBoat"){
+  const s=type==="facility"?b:life.works.sites.find(s=>s.boat===b);
+  if(s)showFacility(s);return;
+ }
+ if(type==="house"){
+  const owner=life.agents.find(a=>a.home===b.id),trade=globalThis.IslandStrategy.trades[b.trade];
+  const title=trade?trade[b.loft?"master":"name"]:"Cottage";
+  const desc=b.building?"Fitting beams · "+b.building.done+" / "+b.building.total:trade?.effect||"A home by the sea.";
+  const box=siteCard(owner?owner.name+"’s "+title.toLowerCase():title,desc+(b.extension==="pump"?" Wind pump · water lasts longer.":b.extension==="pantry"?" Pantry · food lasts longer.":""));
+  if(owner)household(box,b);
+  option(box,b.building?"Go help":"Visit",()=>approach(b));
+  if(owner)option(box,"Talk to "+owner.name,()=>tapObject({type:"person",b:owner}));
+  return;
+ }
+ if(type==="animal"){
+  const spec=globalThis.IslandAdventure.species[b.kind];
+  const box=siteCard(spec.name,b.mode+" · "+spec.note);
+  if(Math.hypot(life.player.x-b.x,life.player.z-b.z)<=2.65)option(box,"Observe",()=>{
+   if(life.adventure.record(b)){save();dismiss();announcePlay(life.adventure.message);}
+   else $("facility-status").textContent="It moved away. Get closer.";
+  });
+  if(life.dry(b.x,b.z))option(box,"Approach",()=>approach(b));
+  option(box,"Field notes",()=>{$("journal-toggle").onclick();});return;
+ }
+ const [title,text,brush]={
+  berries:["Berry bush",Math.floor(b.stock)+" berries. Rain speeds up growth.","berries"],
+  spring:["Fresh spring","Farms need a spring within six steps.","farm"],
+  tree:["Woodland","Settlers collect branches here. Trees can block a mill’s wind.","tree"],
+  station:["Field station","Review your wildlife discoveries."],
+  camp:["Camp","Rest here after exploring."],pet:["Companion","Your island companion."]
+ }[type];
+ const box=siteCard(title,text);
+ const t=life.errand();
+ if(t&&!t.house.request.back&&Math.hypot(t.target.x-b.x,t.target.z-b.z)<.15)
+  option(box,t.ready?"Collect":"Go to quest",()=>{dismiss();if(!taskAction())goGoal();});
+ option(box,"Walk here",()=>approach(b));
+ if(brush&&life.strategy)option(box,brush==="farm"?"Plant farm":brush==="tree"?"Plant trees":"Plant berries",()=>{dismiss();setTool(brush);});
+ if(type==="station")option(box,"Field notes",()=>$("journal-toggle").onclick());
+}
 function hideFacility(){facilityId=null;$("facility").hidden=true;}
-function showFacility(s){facilityId=s.id;$("facility").hidden=false;updateFacility();}
+function showFacility(s){
+ const box=siteCard("","");facilityId=s.id;updateFacility();
+ option(box,"Walk here",()=>{freeView=false;overview=false;if(life.walk(s.x,s.z)){if(s.kind!=="dock")hideFacility();}else $("facility-status").textContent="No route to this building.";});
+ if(s.kind!=="dock"&&life.works.active(s))option(box,"Help out",()=>{
+  if(life.paused){$("facility-status").textContent="Resume island life first.";return;}
+  if(Math.hypot(s.x-life.player.x,s.z-life.player.z)>1.4){approach(s);announcePlay("Tap the building again when you arrive.");return;}
+  if(s.kind==="mill"&&(!life.works.windy(s)||life.works.grain<2)||s.kind==="farm"&&!life.works.watered(s)){updateFacility();return;}
+  life.works.tend(s.id);save();dismiss();announcePlay("Work advanced · "+Math.floor(s.progress*100)+"%");
+ });
+ if(life.strategy)option(box,"Assign workers",()=>{dismiss();councilTab("village");$("council-toggle").onclick();});
+}
 function updateFacility(){if(!facilityId)return;let s=life.works?.sites.find(s=>s.id===facilityId);if(!s){hideFacility();return;}$("facility-name").textContent=globalThis.IslandWorks.kinds[s.kind];$("facility-status").textContent=life.works.status(s);$("board").hidden=s.kind!=="dock"||!!life.works.aboard;if(s.kind==="dock"){let near=Math.hypot(life.player.x-s.x,life.player.z-s.z)<=1.35,home=Math.hypot(s.boat.x-s.bx,s.boat.z-s.bz)<=.4;$("board").disabled=!near||!home||!life.works.active(s);$("board").textContent=!near?"Walk to harbour first":!home?"Waiting for boat":"Board boat";}}
 $("facility-close").onclick=hideFacility;
 $("board").onclick=()=>{let err=life.works?.board(facilityId);if(err){$("facility-status").textContent=err;return;}hideFacility();setTool("walk");schedule();};
@@ -318,9 +437,20 @@ function pickDuty(a){
   b.onclick=()=>{if(life.strategy.assign(a.id,id)){save();pickDuty(a);updateInspect();}};box.append(b);
  }
 }
-function showInspect(a){clearMotion();$("council").hidden=true;$("journal").hidden=true;pickDuty(a);$("inspect").hidden=false;$("person-name").textContent=a.name;questData=life.quest(a);$("inspect").classList.toggle("settled",!!a.home&&!questData.tool);$("quest-title").textContent=questData.title;$("quest-text").textContent=questData.text;$("help").hidden=!questData.tool;updateInspect();}
+function showInspect(a){clearMotion();$("council").hidden=true;$("journal").hidden=true;pickDuty(a);$("inspect").hidden=false;$("person-name").textContent=a.name;questData=life.quest(a);
+ const box=$("person-choices");box.replaceChildren();
+ const b=life.houses.find(b=>b.id===a.home);
+ if(b&&life.strategy){
+  household(box,b);
+  if(!questData.tool){
+   const task=life.errand();
+   const ask=["Can you find a branch for my roof?","Will you fill my jug at the spring?","Can you bring berries for supper?"][Number(a.id.split("-")[1])%3];
+   questData={title:b.extension?"Home improvements":"A favour",text:b.extension?(b.extension==="pump"?"Our wind pump halves our water use.":"Our pantry makes food last twice as long."):task?task.title:ask};
+  }
+ }else if(!life.strategy)option(box,"Meet the council",()=>{dismiss();councilTab("world");$("council-toggle").onclick();});
+ option(box,"Walk to "+a.name,()=>approach(a));$("inspect").classList.toggle("settled",!!a.home&&!questData.tool);$("quest-title").textContent=questData.title;$("quest-text").textContent=questData.text;$("help").hidden=!questData.tool;updateInspect();}
 function updateInspect(){if(!selected)return;let a=life.agents.find(a=>a.id===selected);if(!a){hideInspect();return;}$("person-action").textContent=a.action;$("food").value=a.food;$("water-need").value=a.water;$("wood").textContent=String(a.wood)+" branches";}
-$("close-inspect").onclick=hideInspect;$("help").onclick=()=>{if(questData?.tool){let t=questData.tool;hideInspect();setTool(t);}};$("pause").onclick=()=>{life.paused=!life.paused;$("pause").textContent=life.paused?"▶":"Ⅱ";$("pause").setAttribute("aria-pressed",String(life.paused));$("pause").setAttribute("aria-label",life.paused?"Resume island life":"Pause island life");};$("locate").onclick=()=>{setTool("walk");focus=[life.player.x,life.player.y+.6,life.player.z];zoom=19;};
+$("close-inspect").onclick=hideInspect;$("help").onclick=()=>{if(questData?.tool){let t=questData.tool;hideInspect();setTool(t);}};$("pause").onclick=()=>{life.paused=!life.paused;$("pause").setAttribute("aria-pressed",String(life.paused));$("pause").setAttribute("aria-label",life.paused?"Resume island life":"Pause island life");};$("locate").onclick=()=>{setTool("walk");focus=[life.player.x,life.player.y+.6,life.player.z];zoom=19;};
 function updateLifeArt(now){if(life.takeChanged())lifeDirty=true;if(life.works?.takeChanged())lifeDirty=true;if(lifeDirty){let m=globalThis.IslandArt.scenery(life,heights,!!(drag&&drag.kind==="paint"));dispose(lifeMesh);lifeMesh=buffer(m.p,m.n,m.c);dispose(houseInk);houseInk=buffer(m.ink||A.creases(m,.16));lifeDirty=false;}if(!peopleMesh||now-lifeDrawTime>=45){let m=globalThis.IslandArt.people(life,heights);dispose(peopleMesh);peopleMesh=buffer(m.p,m.n,m.c);lifeDrawTime=now;}}
 function ring(p){if(!p)return null;let a=[];for(let i=0;i<72;i++){let t=i*Math.PI/36,x=p[0]+Math.cos(t)*radius,z=p[1]+Math.sin(t)*radius;if(i>0&&i<72){}a.push(x,T.height(T.sample(heights,x,z))+.055,z);}return buffer(new Float32Array(a));}
 function frame(now){let realDt=(now-last)/1000||.016,dt=Math.min(.07,realDt);last=now;if(atlas.pending){sailFrame(Math.min(.12,Math.max(0,realDt)));raf=requestAnimationFrame(frame);return;}let dpr=Math.min(1.35,devicePixelRatio||1),w=Math.max(1,Math.round(canvas.clientWidth*dpr)),h=Math.max(1,Math.round(canvas.clientHeight*dpr));if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}if(drag&&drag.kind==="paint"&&pointers.size===1){let p=pick(drag.x,drag.y);hover=p;paintAt(p,dt);}if(dirty&&(!terrain||now-meshTime>80)){rebuild(now);meshTime=now;}if(forestDirty&&!dirty&&(!drag||now-forestTime>=240))rebuildForest(now);moveInput();if(!atlas.pending&&!(drag&&drag.kind==="paint"))life.update(dt);if(homeSimulation&&atlas.active!==E.HOME&&!life.paused&&!atlas.pending)homeSimulation.update(dt);if(life.adventure?.takeChanged()&&!drag)schedule();if(life.works?.aboard&&tool==="walk"&&!overview&&!freeView){let q=life.player;focus[0]+=(q.x-focus[0])*(1-Math.exp(-dt*8));focus[2]+=(q.z-focus[2])*(1-Math.exp(-dt*8));focus[1]+=(.45-focus[1])*(1-Math.exp(-dt*8));}if(tool==="walk"&&!life.works?.aboard&&!overview&&!freeView){let p=life.player;focus[0]+=(p.x-focus[0])*(1-Math.exp(-dt*8));focus[2]+=(p.z-focus[2])*(1-Math.exp(-dt*8));focus[1]+=(p.y+.6-focus[1])*(1-Math.exp(-dt*8));}updateLifeArt(now);updateFieldArt();updateRain(now);if(fieldButtons.length)updatePositionTags();if(now-uiTime>=600){uiTime=now;refreshStrategyHud();let day=1+Math.floor(life.clock/180),homes=life.houses.filter(b=>life.flat(b.x,b.z,.65)).length;$("life-count").textContent=atlas.active===E.HOME?"Day "+day+" · "+life.agents.length+" settlers · "+homes+" homes"+(life.strategy?.market()?" · Market":life.houses.some(b=>b.building)?" · Building":"")+" ›":(life.agents.length?life.agents.length+" residents · ":"Expedition · ")+(atlas.entry(atlas.active)?.complete?"Survey complete":"Exploring");if(atlas.active!==E.HOME){$("field-panel").hidden=!!life.works?.aboard;updateField();}if(life.works){$("resources").textContent=atlas.active===E.HOME?"Grain "+Math.floor(life.works.grain)+" · Food "+life.works.food:"";$("sea-controls").hidden=!life.works.aboard;updateFacility();if(!$("journal").hidden)renderJournal();}$("activity").textContent=tool==="walk"?life.player.action:(life.events[0]||"Settlers are exploring.");updateInspect();if(Math.floor(life.clock/10)!==Math.floor((life.clock-.61)/10)&&!drag)save();}updatePlayUI(now);if(now-shadowAt>95||shadowAt===-Infinity){renderShadow();shadowAt=now;}let a=axes(),sp=spans();gl.viewport(0,0,w,h);gl.clearColor(.53,.66,.67,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.useProgram(prog);gl.uniform3fv(uniforms.center,focus);gl.uniform3fv(uniforms.right,a.r);gl.uniform3fv(uniforms.up,a.u);gl.uniform3fv(uniforms.forward,a.f);gl.uniform2fv(uniforms.span,sp);gl.uniform1f(uniforms.time,now*.001);gl.uniform3fv(uniforms.lightRight,lr);gl.uniform3fv(uniforms.lightUp,lu);gl.uniform3fv(uniforms.lightForward,lf);gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,shadowTexture);gl.uniform1i(uniforms.shadowMap,0);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,heightTexture);gl.uniform1i(uniforms.heightMap,1);gl.activeTexture(gl.TEXTURE0);let weather=life.adventure?.weather;gl.uniform1f(uniforms.daylight,weather?.light??1);gl.uniform1f(uniforms.rainfall,weather?.rain?1:0);gl.uniform1i(uniforms.shadowEnabled,shadowOK?1:0);draw(floor,7);draw(water,1);draw(terrain,0);draw(detailMesh,0);draw(plants,0);draw(lifeMesh,0);draw(peopleMesh,0);draw(fieldMesh,0);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);draw(terrainInk,5,gl.LINES);draw(treeInk,6,gl.LINES);draw(detailInk,6,gl.LINES);draw(houseInk,5,gl.LINES);draw(foam,2,gl.LINES);draw(rainMesh,8,gl.LINES);gl.depthMask(true);gl.disable(gl.BLEND);if(hover&&tool!=="move"&&tool!=="walk"&&!gesture){dispose(cursor);cursor=ring(hover);draw(cursor,4,gl.LINE_LOOP);}else if(cursor){dispose(cursor);cursor=null;}raf=requestAnimationFrame(frame);}

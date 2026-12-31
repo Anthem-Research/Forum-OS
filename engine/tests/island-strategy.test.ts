@@ -112,4 +112,22 @@ describe("Individual work",()=>{
   assert.ok(town.deal(m.round,"pass"));
   assert.equal(town.market(),null);
  });
+
+ it("saves a household errand, requires a return trip and awards one addition",()=>{
+  const {life,c,bridge}=make();
+  const b=life.houses[0];life.agents[1].home=b.id;life.player.x=3;
+  assert.ok(life.ask(b,"spring"));assert.equal(life.finishStep("pump"),false);
+  assert.ok(life.walk(0,0));
+  for(let i=0;i<35;i++)life.update(.1);
+  assert.ok(life.finishStep());
+  const r=c.IslandLife.create(bridge,life.serialize());
+  assert.equal(r.errand().house.request.back,true);
+  assert.equal(r.finishStep("pump"),false);
+  assert.ok(r.walk(b.x,b.z));
+  for(let i=0;i<35;i++)r.update(.1);
+  assert.ok(r.finishStep("pump"));
+  assert.equal(r.houses[0].extension,"pump");
+  assert.equal(r.finishStep("pantry"),false);
+  assert.equal(r.errand(),null);
+ });
 });

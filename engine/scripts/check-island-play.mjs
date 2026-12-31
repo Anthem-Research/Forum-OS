@@ -56,7 +56,14 @@ try{
   await pause(1100);
   const play=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
   await writeFile('artifacts/island-play.jpg',Buffer.from(play.data,'base64'));
-  await evaluate("document.querySelector('#home').click()");await pause(1100);
+  assert.equal(await evaluate("document.querySelectorAll('#near,#far,#home,#left,#right').length"),0);
+  assert.equal(await evaluate("[...document.querySelectorAll('header .top button')].every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')&&b.getBoundingClientRect().width>=44||!b.getBoundingClientRect().width)"),true);
+  // Pinch to inspect the full island using the same touch path as the tablet.
+  const pair=dx=>[ {x:500-dx,y:350,id:1},{x:500+dx,y:350,id:2} ];
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(190)});
+  for(const dx of [155,130,105,80])await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(dx)});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await pause(1100);
   const overview=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
   await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
   const fauna=await evaluate("JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.adventure.animals.length");

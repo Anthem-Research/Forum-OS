@@ -68,7 +68,7 @@ progress{accent-color:#739171;height:8px}
 #chart-voyage{padding:8px 0;display:grid;gap:4px}#chart-voyage progress{width:100%}
 #chart-log{padding-top:13px}#chart-notes>div{padding:8px 0;border-top:1px solid #d8ded2}#chart-notes p{font-size:12px;line-height:1.45;color:#52655b}
 #play-ui{position:absolute;inset:0;pointer-events:none;z-index:4}#play-ui button,#joystick{pointer-events:auto}
-#stage.playing #dock,#stage.playing #undo,#stage.playing #redo,#stage.playing #reset,#stage.playing #field-panel,#stage.playing #field-markers,#stage.playing #info,#stage.playing #locate,#stage.playing #left,#stage.playing #right{display:none!important}
+#stage.playing #dock,#stage.playing #undo,#stage.playing #redo,#stage.playing #reset,#stage.playing #field-panel,#stage.playing #field-markers,#stage.playing #info{display:none!important}
 #stage.playing #life-info{top:90px}#stage.playing #activity,#stage.playing #resources{display:none}
 #stage.playing #camera{top:auto;bottom:134px;transform:none;gap:3px}
 #stage.playing #camera button{min-width:37px;min-height:37px;background:#f6f5eecf;font-size:16px}#stage.playing #camera #home{font-size:11px;min-width:51px}
@@ -265,3 +265,26 @@ header{inset:14px 15px auto;align-items:start}
 #stage #civic-pane-homes>button{margin:8px 6px 0 0}
 .house-note{line-height:1.45;color:#45605a;margin:6px 0}
 #stage #civic-pane-homes button:disabled{opacity:.5}
+/* A single strip of ink icons. The button stays larger than its drawing. */
+#stage header .top{background:#fcfaefed;padding:2px 4px;border-radius:26px;box-shadow:0 1px 5px #102f3524;gap:0;align-items:center;width:fit-content;max-width:100%;margin-left:auto}
+#stage header .top button{display:grid;place-items:center;flex:none;color:#173d3b;min-height:44px;min-width:44px;width:44px;padding:0;border-radius:50%;transition:background-color .13s}
+#stage header .top button:active,#stage:has(#council:not([hidden])) header #council-toggle,#stage:has(#journal:not([hidden])) header #journal-toggle,#stage:not(.playing) header .top #play-edit,#stage header #pause[aria-pressed=true]{background:#153f3e;color:#fff9e8}
+#stage svg{pointer-events:none}
+#stage #full:after,#stage.playing .top :is(#undo,#redo,#reset),#stage.playing #play-edit svg+svg,#stage:not(.playing) #play-edit svg:first-child,#stage #pause[aria-pressed=false] svg+svg,#stage #pause[aria-pressed=true] svg:first-child{display:none}
+#stage #camera #locate{display:grid;place-items:center;padding:0;background:#fcfaefcf;color:#173d3b}
+#stage #camera{padding:0}
+#stage .quick{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}
+#stage .quick:empty{display:none}
+#stage .quick button{min-height:44px;background:#e5eae2;color:#173d3b;border:0;padding:9px 14px;border-radius:22px;font:600 13px system-ui}
+#stage .quick button:first-child{background:#193d3c;color:#fff9e8}
+#stage :is(#inspect,#facility){overflow-y:auto}
+#stage #inspect.settled :is(h3,p){display:block}
+#stage #inspect h3{font-size:15px;margin:12px 0 4px}
+#stage #inspect p,#stage #facility-status{font-size:14px;line-height:1.45;margin:7px 0;color:#365652}
+#stage .top button:focus-visible,#stage .quick button:focus-visible{outline:2px solid #a94528;outline-offset:-3px}
+@media(max-width:620px){
+ #stage header .top{margin:auto}
+ #stage:not(.playing) header .top :is(#journal-toggle,#council-toggle,#chart-toggle){display:none}
+ #stage #play-objective{top:127px}
+}
+#stage:not(.playing) #camera{display:none}

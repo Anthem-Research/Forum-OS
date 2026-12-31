@@ -63,6 +63,35 @@ for(const b of life.houses){
  const colour=({school:[.17,.42,.52],forge:[.66,.23,.13],orchard:[.37,.56,.24]})[b.trade]||oak;
  const angle=(b.facing||0)*Math.PI/2;
  function box(u,v,w,l,r,d,c){m.box(x+u*Math.cos(angle)+w*Math.sin(angle),y+v,z-u*Math.sin(angle)+w*Math.cos(angle),l,r,d,c,angle);}
+ // Roof forms and details are stable for each household across reloads.
+ const family=Number(b.id.split("-")[1])%4,rise=b.loft?.54:0;
+ const slate=[.23,.37,.39],lime=[.96,.88,.69],brick=[.63,.27,.15],glass=[.17,.31,.34];
+ function point(u,v,w){return [x+u*Math.cos(angle)+w*Math.sin(angle),y+v,z-u*Math.sin(angle)+w*Math.cos(angle)];}
+ function gable(u,v,w,r,d,tint){
+  for(const side of [-1,1]){
+   m.quad(point(u,v+r,w-d),point(u+side*r,v,w-d),point(u+side*r,v,w+d),point(u,v+r,w+d),tint);
+   m.tri(point(u-r,v,w+side*d),point(u+r,v,w+side*d),point(u,v+r,w+side*d),lime);
+  }
+  box(u,v+r,w,.03,.03,2*d+.04,wood);
+ }
+ if(family===1||b.trade==="school"){
+  box(0,.69+rise,.25,.34,.26,.31,lime);gable(0,.95+rise,.26,.21,.22,slate);
+  box(0,.74+rise,.413,.16,.16,.02,glass);box(0,.74+rise,.428,.017,.16,.01,lime);
+ }else if(family===2){
+  box(-.29,.65+rise,-.15,.15,.63,.15,brick);box(-.29,1.25+rise,-.15,.2,.06,.2,wood);
+ }else if(family===3){
+  for(const side of [-1,1]){box(.55*side,.07,.24,.15,.19,.42,wood);box(.55*side,.26,.24,.14,.07,.38,[.36,.51,.22]);}
+ }
+ if(b.extension==="pantry"){
+  box(0,0,-.63,.69,.57,.51,oak);gable(0,.56,-.63,.40,.34,brick);
+  for(let k=-2;k<=2;k++)box(k*.13,0,-.89,.022,.56,.024,wood);
+  box(0,.23,-.91,.24,.18,.025,glass);
+ }else if(b.extension==="pump"){
+  const [u,,w]=point(.57,0,-.62);
+  m.cone(u,y,w,.19,1.38,.06,slate,6);
+  m.cone(u,y+.08,w,.28,.42,.28,[.52,.64,.61],10);
+  m.cone(u,y+.5,w,.3,.08,.16,wood,10);
+ }
  if(b.loft){
   box(0,0,0,1.02,.55,.91,[.78,.69,.53]);box(0,.51,0,1.1,.06,.96,wood);
   box(0,.08,.46,.25,.4,.035,wood);
@@ -121,7 +150,19 @@ if(D){
   if(!editing&&pathGeometry)m.append(pathGeometry);result=m.out();result.ink=ink;
 }
 return result;}
-function people(life,h){let m=meshBuilder();for(let a of [life.player,...life.agents]){if(a===life.player&&life.works?.aboard)continue;if(!life.dry(a.x,a.z))continue;let king=a===life.player,s=king?1.04:.92,x=a.x,z=a.z,y=a.y+(king&&a.hop>0?Math.sin(Math.PI*a.hop/.48)*.64:0),ang=a.heading,sin=Math.sin(ang),cos=Math.cos(ang),skin=[.92,.75,.47],coat=king?[.21,.39,.60]:[[.66,.48,.29],[.43,.59,.45],[.57,.42,.36],[.49,.49,.65],[.68,.64,.36]][Number(a.id.split("-")[1])-1]||[.48,.60,.43],swing=a.moving?Math.sin(a.step)*.105*s:0,bob=a.moving?Math.abs(Math.sin(a.step))*.035*s:0;
+function people(life,h){let m=meshBuilder();
+ for(const b of life.houses){
+  if(b.extension!=="pump"||!life.flat(b.x,b.z,.65))continue;
+  const a=(b.facing||0)*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+  const x=b.x+.57*c-.55*s,z=b.z-.57*s-.55*c,y=T.height(T.sample(h,b.x,b.z))+1.36;
+  const pt=(angle,r)=>[x+c*r*Math.cos(angle),y+r*Math.sin(angle),z-s*r*Math.cos(angle)];
+  for(let k=0;k<8;k++){
+   const t=life.clock*1.8+k*Math.PI/4;
+   m.quad(pt(t,.04),pt(t+.28,.04),pt(t+.41,.36),pt(t+.08,.36),k%2?[.92,.86,.70]:[.7,.31,.16]);
+  }
+  m.orb(x,y-.07,z,.072,.14,[.25,.25,.23],6);
+ }
+for(let a of [life.player,...life.agents]){if(a===life.player&&life.works?.aboard)continue;if(!life.dry(a.x,a.z))continue;let king=a===life.player,s=king?1.04:.92,x=a.x,z=a.z,y=a.y+(king&&a.hop>0?Math.sin(Math.PI*a.hop/.48)*.64:0),ang=a.heading,sin=Math.sin(ang),cos=Math.cos(ang),skin=[.92,.75,.47],coat=king?[.21,.39,.60]:[[.66,.48,.29],[.43,.59,.45],[.57,.42,.36],[.49,.49,.65],[.68,.64,.36]][Number(a.id.split("-")[1])-1]||[.48,.60,.43],swing=a.moving?Math.sin(a.step)*.105*s:0,bob=a.moving?Math.abs(Math.sin(a.step))*.035*s:0;
 let off=(u,v)=>[x+u*cos+v*sin,z-u*sin+v*cos];
 for(let k of [-1,1]){let [xx,zz]=off(k*.070*s,k*swing);m.box(xx,y,zz,.09*s,.105*s,.15*s,[.35,.32,.26],ang);m.box(xx,y+.095*s,zz,.085*s,.29*s,.09*s,[.64,.57,.40],ang);}
 m.cone(x,y+.34*s+bob,z,.135*s,.32*s,.10*s,coat,8,ang);for(let k of [-1,1]){let [xx,zz]=off(k*.155*s,-k*swing*.5);m.orb(xx,y+.32*s+bob,zz,.045*s,.29*s,skin,7);}
