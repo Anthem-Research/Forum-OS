@@ -58,14 +58,6 @@ try{
   await writeFile('artifacts/island-play.jpg',Buffer.from(play.data,'base64'));
   assert.equal(await evaluate("document.querySelectorAll('#near,#far,#home,#left,#right').length"),0);
   assert.equal(await evaluate("[...document.querySelectorAll('header .top button')].every(b=>b.querySelector('svg')&&b.getAttribute('aria-label')&&b.getBoundingClientRect().width>=44||!b.getBoundingClientRect().width)"),true);
-  // Pinch to inspect the full island using the same touch path as the tablet.
-  const pair=dx=>[ {x:500-dx,y:350,id:1},{x:500+dx,y:350,id:2} ];
-  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(190)});
-  for(const dx of [155,130,105,80])await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(dx)});
-  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
-  await pause(1100);
-  const overview=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
-  await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
   const fauna=await evaluate("JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.adventure.animals.length");
   console.log('Live world population:',fauna);assert.ok(fauna>8);
   // Exercise a real council decision and confirm its persisted strategic effect.
@@ -84,11 +76,12 @@ try{
   }
   await frames(3);
   const before=await evaluate(`JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.player`);
+  await evaluate(`(()=>{window.touchTrace=[];for(let name of ['pointerdown','pointercancel','pointerup','lostpointercapture','blur'])window.addEventListener(name,e=>touchTrace.push([name,e.target.id,e.clientX,e.clientY]),true)})()`);
   const r=await evaluate(`(()=>{const j=document.querySelector('#joystick').getBoundingClientRect(),b=document.querySelector('#play-action').getBoundingClientRect();return {x:j.left+j.width*.79,y:j.top+j.height/2,width:j.width,action:b.width,dock:document.querySelector('#dock').hidden}})()`);
   assert.ok(r.width>=80&&r.action>=80&&r.dock);
   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x,y:r.y,id:4}]});
   await frames(6);
-  console.log('Touch state',await evaluate(`({stick:document.querySelector('#joystick-knob').style.transform,hit:document.elementFromPoint(${r.x},${r.y})?.id,action:document.querySelector('#play-action').textContent})`));
+  console.log('Touch state',await evaluate(`({trace:window.touchTrace,scale:visualViewport.scale,stick:document.querySelector('#joystick-knob').style.transform,hit:document.elementFromPoint(${r.x},${r.y})?.id,action:document.querySelector('#play-action').textContent})`));
   await pause(1800);
   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   const after=await evaluate(`(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide'));return JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.player;})()`);
@@ -96,6 +89,15 @@ try{
   console.log('Actual touch movement:',distance);assert.ok(distance>.25,'Held joystick did not move avatar');
   const modes=await evaluate(`(()=>{document.querySelector('#play-edit').click();let edit=!document.querySelector('#dock').hidden&&document.querySelector('#play-ui').hidden;document.querySelector('#play-edit').click();return {edit,play:document.querySelector('#dock').hidden&&!document.querySelector('#play-ui').hidden};})()`);
   assert.deepEqual(modes,{edit:true,play:true});
+  // Pinch to inspect the full island using the same touch path as the tablet.
+  const pair=dx=>[ {x:500-dx,y:350,id:1},{x:500+dx,y:350,id:2} ];
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(190)});
+  for(const dx of [155,130,105,80])await send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:pair(dx)});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await pause(1100);
+  const overview=await send('Page.captureScreenshot',{format:'jpeg',quality:80});
+  await writeFile('artifacts/island-overview.jpg',Buffer.from(overview.data,'base64'));
+
   assert.deepEqual(errors,[]);
   console.log('PASS: WebGL startup, touch joystick, live save and editor/play switching in Chromium.');
   // Test Classic independently in a temporary browser profile.
