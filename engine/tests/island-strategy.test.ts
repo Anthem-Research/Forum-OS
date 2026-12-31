@@ -86,4 +86,30 @@ describe("Individual work",()=>{
   assert.ok(restored.strategy.assign(person.id,"auto"));
   assert.equal(restored.strategy.role(person),"food");
  });
+
+ it("builds occupied homes, restores an upper floor in progress and prevents duplicate market deals",()=>{
+  const {life,s,c,bridge}=make({strategy:{timber:30,stone:20}});
+  const [a,b]=life.houses;
+  life.agents[1].home=a.id;
+  life.agents[2].home=b.id;
+  for(let i=0;i<120;i++)life.update(.1);
+  assert.ok(a.porch&&b.porch);
+  assert.equal(s.develop(a.id,"forge"),null);
+  assert.ok(s.develop(a.id,"forge"));
+  assert.equal(s.develop(b.id,"school"),null);
+  for(let i=0;i<300;i++)life.update(.1);
+  assert.equal(s.bonus("forge"),1);
+  assert.equal(s.bonus("school"),1);
+  assert.equal(s.develop(a.id,"forge"),null);
+  s.build(a);
+  const restored=c.IslandLife.create(bridge,life.serialize());
+  assert.equal(restored.houses[0].building.done,1);
+  for(let i=0;i<420;i++)restored.update(.1);
+  const town=restored.strategy;
+  assert.equal(town.bonus("forge"),2);
+  const m=town.market();
+  assert.equal(town.deal(m.round,"pass"),null);
+  assert.ok(town.deal(m.round,"pass"));
+  assert.equal(town.market(),null);
+ });
 });

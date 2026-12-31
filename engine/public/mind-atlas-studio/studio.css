@@ -254,3 +254,14 @@ header{inset:14px 15px auto;align-items:start}
  #stage #inspect,#stage #facility,#stage #journal{bottom:12px}
  #stage #play-notice{bottom:135px;max-width:65vw}
 }
+#stage #life-count{display:block;pointer-events:auto;background:transparent;border:none;color:inherit;text-shadow:inherit;font:inherit;font-weight:600;margin:-12px 0;padding:12px 0;min-height:40px;white-space:nowrap}
+#stage .civic-tabs{gap:7px}
+#civic-pane-homes{padding:12px 0;font-size:13px}
+#civic-pane-homes h3{margin:16px 0 7px;font-size:19px;font-weight:600}
+#civic-pane-homes progress{width:100%;accent-color:#246458}
+.house-list{display:flex;flex-wrap:wrap;gap:4px}
+#stage .house-list button,#stage #civic-pane-homes>button{min-height:44px;padding:8px 11px;font-size:12px;border-radius:8px;background:#e5eae2;color:#1b4142}
+#stage .house-list button[aria-pressed=true],#stage #civic-pane-homes>.visit-house{background:#1b4142;color:#fff8e8}
+#stage #civic-pane-homes>button{margin:8px 6px 0 0}
+.house-note{line-height:1.45;color:#45605a;margin:6px 0}
+#stage #civic-pane-homes button:disabled{opacity:.5}

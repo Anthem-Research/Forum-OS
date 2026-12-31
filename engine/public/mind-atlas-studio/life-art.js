@@ -46,11 +46,62 @@ function vessels(m,life,h){if(!life.works)return;for(let s of life.works.sites){
 }}
 function scenery(life,h,editing=false){let m=meshBuilder(),designInk=null;
 if(D){
-  const homes=D.buildings(T,h,life.houses,life.nodes,(x,z,r)=>life.flat(x,z,r));
-  m.append(homes);designInk=homes.l;
+  const ink=[];
+  for(const b of life.houses){
+   const home=D.buildings(T,h,[b],life.nodes,(x,z,r)=>life.flat(x,z,r));
+   if(b.loft)for(const coords of [home.p,home.l])for(let i=1;i<coords.length;i+=3)coords[i]+=.54;
+   m.append(home);for(const n of home.l)ink.push(n);
+  }
+  designInk=new Float32Array(ink);
   let stamp=life.revision+":"+life.houses.map(b=>b.id).join(",")+":"+life.nodes.map(b=>b.id).join(",");
   if(!editing&&(pathLife!==life||pathStamp!==stamp)){pathGeometry=D.paths(T,h,life);pathLife=life;pathStamp=stamp;}
 }else for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),wall=[.82,.77,.61],roof=[.64,.32,.20];m.box(x,y,z,1.08,.61,.88,wall);let a=[x-.64,y+.6,z-.54],c=[x+.64,y+.6,z-.54],d=[x-.64,y+.6,z+.54],e=[x+.64,y+.6,z+.54],f=[x-.64,y+1.0,z],g=[x+.64,y+1.0,z];m.quad(a,f,g,c,roof);m.quad(f,d,e,g,roof);m.tri(a,d,f,wall);m.tri(c,g,e,wall);m.box(x,y,z+.447,.23,.39,.035,[.35,.31,.25]);m.box(x-.32,y+.30,z+.45,.18,.14,.035,[.39,.49,.48]);m.box(x+.36,y+.78,z-.20,.17,.35,.18,[.69,.65,.56]);m.box(x+.36,y+1.12,z-.20,.22,.06,.23,[.53,.44,.36]);m.box(x+.31,y+.28,z+.45,.18,.18,.035,[.34,.44,.43]);m.box(x+.31,y+.28,z+.474,.025,.18,.012,[.73,.65,.49]);m.box(x+.31,y+.36,z+.475,.18,.025,.012,[.73,.65,.49]);for(let i=0;i<6;i++){let zz=-.45+i*.18,yy=y+1.006-Math.abs(zz)*.74;m.box(x,yy, z+zz,1.29,.018,.023,[.47,.26,.18]);}m.box(x,y-.01,z+.56,.31,.045,.24,[.60,.58,.48]);}
+const market=life.strategy?.market?.();
+for(const b of life.houses){
+ if(!life.strategy||!life.flat(b.x,b.z,.65))continue;
+ const x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),wood=[.39,.25,.15],oak=[.74,.54,.31];
+ const colour=({school:[.17,.42,.52],forge:[.66,.23,.13],orchard:[.37,.56,.24]})[b.trade]||oak;
+ const angle=(b.facing||0)*Math.PI/2;
+ function box(u,v,w,l,r,d,c){m.box(x+u*Math.cos(angle)+w*Math.sin(angle),y+v,z-u*Math.sin(angle)+w*Math.cos(angle),l,r,d,c,angle);}
+ if(b.loft){
+  box(0,0,0,1.02,.55,.91,[.78,.69,.53]);box(0,.51,0,1.1,.06,.96,wood);
+  box(0,.08,.46,.25,.4,.035,wood);
+  for(let i of [-1,1]){
+   box(i*.32,.19,.46,.22,.23,.03,[.19,.31,.32]);
+   box(i*.52,.2,0,.03,.23,.34,[.19,.31,.32]);
+  }
+ }
+ if(b.porch){
+  box(0,.03,.58,1.16,.08,.36,oak);
+  for(let i of [-1,1])box(i*.47,.1,.69,.05,.48,.05,wood);
+  for(let i=-3;i<=3;i++)box(i*.16,.56,.58,.159,.05,.43,i%2?colour:[.94,.85,.64]);
+ }
+ if(b.trade){
+  box(-.55,0,-.37,.032,1.58,.032,wood);box(-.38,1.32,-.37,.34,.22,.025,colour);
+  if(b.trade==="orchard")for(let i of [-1,1]){
+   m.box(x+i*.73,y,z,.08,.49,.08,wood);m.orb(x+i*.73,y+.29,z,.24,.56,colour,8);
+   m.orb(x+i*.73,y+.56,z+.19,.072,.14,[.9,.3,.11],6);
+  }
+  if(b.trade==="forge"){box(.32,.4,-.28,.22,.99,.21,wood);box(.32,1.36,-.28,.28,.08,.26,colour);}
+  if(b.trade==="school"){box(0,b.loft?1.54:1,0,.24,.32,.24,[.91,.85,.69]);m.cone(x,y+(b.loft?1.86:1.32),z,.23,.27,.23,colour,4);}
+ }
+ if(market?.host===b.id){
+  for(let i of [-1,1])box(i*.38,0,1.02,.04,.74,.04,wood);
+  box(0,.14,1.05,.88,.19,.29,oak);
+  for(let i=-3;i<=3;i++){
+   box(i*.13,.71,1.02,.13,.055,.44,i%2?[.84,.29,.14]:[.99,.91,.71]);
+   box(i*.115,.33,1.06,.096,.1,.13,i%2?[.82,.58,.15]:[.42,.57,.22]);
+  }
+ }
+ if(b.building){
+  const ht=.55+.88*b.building.done/b.building.total;
+  for(let i of [-1,1])for(let j of [-1,1]){
+   box(i*.63,0,j*.57,.047,ht+.24,.047,wood);
+   box(0,ht,j*.57,1.38,.06,.11,oak);
+   box(i*.63,ht,0,.09,.05,1.24,oak);
+  }
+ }
+}
 for(let a of life.nodes){if(!life.dry(a.x,a.z))continue;let x=a.x,z=a.z,y=T.height(T.sample(h,x,z));if(a.kind==="spring"){m.cone(x,y,z,.53,.11,.50,[.63,.65,.56],14);m.cone(x,y+.115,z,.40,.017,.40,[.38,.65,.72],16);for(let i=0;i<6;i++){let t=i*Math.PI/3;m.orb(x+Math.cos(t)*.46,y+.06,z+Math.sin(t)*.46,.13,.20,[.71,.71,.62],7);}}else{for(let i=0;i<3;i++){let t=i*2.4;m.orb(x+Math.cos(t)*.19,y,z+Math.sin(t)*.19,.27,.45,[.35,.52,.29],8);}let count=Math.ceil(a.stock/2);for(let i=0;i<count;i++){let t=i*2.4;m.orb(x+Math.cos(t)*.27,y+.24+(i%2)*.12,z+Math.sin(t)*.27,.065,.13,[.75,.24,.24],6);}}}
 if(life.adventure?.station){const b=life.adventure.station;if(life.flat(b.x,b.z,.65)){let x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),stone=[.68,.69,.62],plaster=[.91,.87,.76],wood=[.46,.34,.23],roof=[.42,.53,.52];
   m.box(x,y,z,1.18,.13,1.0,stone);m.box(x,y+.13,z,.67,1.34,.67,plaster);m.box(x,y+.20,z+.35,.20,.38,.025,wood);
@@ -93,7 +144,7 @@ function adventureArt(m,life,h){
  if(a.pet&&life.dry(a.pet.x,a.pet.z))wildlife(m,{...a.pet,kind:"hare"},life,h);
  if(a.camp&&life.dry(a.camp.x,a.camp.z)){let {x,z}=a.camp,y=T.height(T.sample(h,x,z)),roof=[.72,.54,.32],e=[x-.6,y,z-.48],f=[x+.6,y,z-.48],g=[x-.6,y,z+.48],j=[x+.6,y,z+.48],k=[x,y+.95,z-.48],l=[x,y+.95,z+.48];m.quad(e,k,l,g,roof);m.quad(k,f,j,l,[.86,.70,.45]);m.tri(e,f,k,[.92,.86,.73]);m.tri(g,l,j,[.53,.36,.22]);for(let i=0;i<8;i++){let t=i*Math.PI/4;m.orb(x+1+Math.cos(t)*.25,y,z+Math.sin(t)*.25,.09,.10,[.52,.53,.48],6);}if(!a.weather.rain){m.cone(x+1,y+.04,z,.16,.27+Math.sin(life.clock*10)*.07,0,[.93,.42,.13],7);}}
  // Chimney wisps indicate inhabited houses, rather than decorative buildings.
- if(!a.weather.rain)for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let y=T.height(T.sample(h,b.x,b.z));for(let i=0;i<3;i++){let f=(life.clock*.28+i/3)%1;m.ellipsoid(b.x+.28+f*.34,y+1.2+f*.72,b.z-.16+f*.12,.06+f*.09,.07+f*.07,.06+f*.09,0,[.73+f*.12,.76+f*.10,.74+f*.09],6);}}
+ if(!a.weather.rain)for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let y=T.height(T.sample(h,b.x,b.z));for(let i=0;i<3;i++){let f=(life.clock*.28+i/3)%1;m.ellipsoid(b.x+.28+f*.34,y+(b.loft?1.72:1.2)+f*.72,b.z-.16+f*.12,.06+f*.09,.07+f*.07,.06+f*.09,0,[.73+f*.12,.76+f*.10,.74+f*.09],6);}}
 }
 // Expedition objects are formed from the same low-poly geometry vocabulary.
 function fieldSites(sites,h,notes=[],outpost=null){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);
