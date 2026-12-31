@@ -12,6 +12,8 @@ final class EconomyLedger {
     record Product(String id,String name,long price,String kind,String resource,String unit,long quantity,boolean active) {}
     record Order(String id,String name,long price,String kind,String resource,String unit,long quantity,String status) {}
     record Entry(String name,String unit,long amount) {}
+    record Gate(String pkg,String label,long price,int minutes,boolean enabled) {}
+    record Permit(String pkg,String label,String day,long start,long end,int minutes,long price) {}
     record Block(String time,String type,String description,String hash) {}
     final Map<String,Task> tasks=new LinkedHashMap<>();
     final Map<String,Claim> claims=new LinkedHashMap<>();
@@ -19,6 +21,10 @@ final class EconomyLedger {
     final Map<String,Order> orders=new LinkedHashMap<>();
     final Map<String,Entry> inventory=new LinkedHashMap<>();
     final List<Block> blocks=new ArrayList<>();
+    final Map<String,Gate> gates=new LinkedHashMap<>();
+    final List<Permit> permits=new ArrayList<>();
+    Permit activePermit;
+    int dailyLimit=45;
     long wallet,reserve,treasury,escrow,supply; int tax=0,randCents=100;
     private String tail="GENESIS", log="";
     EconomyLedger(){
@@ -52,7 +58,7 @@ final class EconomyLedger {
             require(sha(e.tail+"|"+raw).equals(hash),"Ledger integrity check failed");
             String[] f=fields(raw);require(f.length>=2,"Invalid ledger fields");
             Instant.parse(f[0]);
-            String desc=e.apply(f[1],Arrays.copyOfRange(f,2,f.length));
+            String desc=e.apply(f[1],Arrays.copyOfRange(f,2,f.length),Instant.parse(f[0]).toEpochMilli());
             e.tail=hash;e.blocks.add(new Block(f[0],f[1],desc,hash));e.log+=line+"\n";
             e.invariant();
         }
@@ -81,8 +87,30 @@ final class EconomyLedger {
         long n=(old==null?0:old.amount())+delta;require(n>=0,"Not enough resource");
         inventory.put(key,new Entry(resource,unit,n));
     }
-    private String apply(String type,String[] a){
+    boolean restricted(String pkg){Gate g=gates.get(pkg);return g!=null&&g.enabled();}
+    boolean allowed(String pkg,long now){return !restricted(pkg)||activePermit!=null&&activePermit.pkg().equals(pkg)&&now>=activePermit.start()&&now<activePermit.end();}
+    int minutesBought(String day){int n=0;for(Permit p:permits)if(p.day().equals(day))n+=p.minutes();return n;}
+    private String apply(String type,String[] a,long timestamp){
         switch(type){
+            case "gate": {
+                require(a.length==5,"Invalid app rule");String pkg=name(a[0]),label=name(a[1]);long price=amount(a[2]);int minutes=Integer.parseInt(a[3]);
+                require(minutes>=1&&minutes<=180,"Session must be 1–180 minutes");boolean enabled=bool(a[4]);
+                gates.put(pkg,new Gate(pkg,label,price,minutes,enabled));return "App access: "+label+" · "+(enabled?price+" ATC / "+minutes+" min":"free access");
+            }
+            case "limit": {int n=Integer.parseInt(a[0]);require(n>=0&&n<=180,"Daily limit must be 0–180 minutes");dailyLimit=n;return "Daily app limit: "+n+" min";}
+            case "permit": {
+                require(a.length==2,"Invalid access purchase");Gate g=gates.get(a[0]);require(g!=null&&g.enabled(),"App does not require access");
+                String day=a[1];java.time.LocalDate.parse(day);
+                require(activePermit==null||timestamp>=activePermit.end(),"A paid session is already active");
+                require(minutesBought(day)+g.minutes()<=dailyLimit,"Daily entertainment limit reached");
+                require(wallet>=g.price(),"Not enough ATC");
+                wallet-=g.price();reserve+=g.price();
+                Permit p=new Permit(g.pkg(),g.label(),day,timestamp,timestamp+60000L*g.minutes(),g.minutes(),g.price());activePermit=p;permits.add(p);
+                return "App session: "+g.label()+" · "+g.minutes()+" min · −"+g.price()+" ATC";
+            }
+            case "revoke": {
+                require(activePermit!=null,"No session recorded");String label=activePermit.label();activePermit=null;return "Parent ended app session: "+label;
+            }
             case "task": { require(a.length==5,"Invalid task");String n=name(a[1]);long wage=amount(a[2]);tasks.put(a[0],new Task(a[0],n,wage,bool(a[3]),bool(a[4])));return "Work rules: "+n+" · "+wage+" ATC"; }
             case "submit": {require(a.length==3,"Invalid claim");Task t=tasks.get(a[1]);require(t!=null&&canSubmit(t,a[2])&&!claims.containsKey(a[0]),"Work already submitted or unavailable");java.time.LocalDate.parse(a[2]);claims.put(a[0],new Claim(a[0],t.id(),t.name(),a[2],t.wage(),tax,false));return "Submitted: "+t.name();}
             case "approve": {Claim c=claims.get(a[0]);require(c!=null&&!c.done(),"Claim not pending");claims.put(c.id(),new Claim(c.id(),c.task(),c.name(),c.day(),c.gross(),c.rate(),true));return c.name()+pay(c.gross(),c.rate());}

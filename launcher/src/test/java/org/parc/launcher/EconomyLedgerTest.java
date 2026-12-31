@@ -36,4 +36,21 @@ public class EconomyLedgerTest {
         String log=e.serialized();String bad=(log.charAt(0)=='A'?"B":"A")+log.substring(1);assertThrows(IllegalArgumentException.class,()->EconomyLedger.load(bad));
         assertThrows(IllegalArgumentException.class,()->f.next("order","bad","tv"));
     }
+    @Test public void paidAccessUsesWalletAndTimeBoundaries(){
+        EconomyLedger e=new EconomyLedger().next("income","Work","20")
+            .next("gate","org.game","Game","5","15","true").next("limit","30");
+        assertTrue(e.restricted("org.game"));assertFalse(e.allowed("org.game",System.currentTimeMillis()));
+        assertTrue(e.allowed("org.study",System.currentTimeMillis()));
+        e=e.next("permit","org.game","2026-12-31");
+        assertEquals(15,e.wallet);assertEquals(5,e.reserve);assertEquals(15,e.minutesBought("2026-12-31"));
+        long start=e.activePermit.start(),end=e.activePermit.end();
+        assertFalse(e.allowed("org.game",start-1));assertTrue(e.allowed("org.game",start));assertTrue(e.allowed("org.game",end-1));assertFalse(e.allowed("org.game",end));
+        EconomyLedger f=e;assertThrows(IllegalArgumentException.class,()->f.next("permit","org.game","2026-12-31"));
+        e=EconomyLedger.load(e.serialized()).next("revoke");
+        assertFalse(e.allowed("org.game",System.currentTimeMillis()));assertEquals(15,e.minutesBought("2026-12-31"));
+        e=e.next("permit","org.game","2026-12-31").next("revoke");
+        assertEquals(30,e.minutesBought("2026-12-31"));EconomyLedger g=e;
+        assertThrows(IllegalArgumentException.class,()->g.next("permit","org.game","2026-12-31"));
+        e=e.next("gate","org.game","Game","5","15","false");assertTrue(e.allowed("org.game",System.currentTimeMillis()));
+    }
 }

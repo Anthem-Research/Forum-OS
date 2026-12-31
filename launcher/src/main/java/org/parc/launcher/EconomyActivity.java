@@ -4,6 +4,10 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.content.Intent;
+import android.content.pm.ResolveInfo;
+import android.provider.Settings;
+import android.os.Handler;
+import android.os.Looper;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.ByteArrayOutputStream;
@@ -33,12 +37,16 @@ public final class EconomyActivity extends Activity {
     private String tab="Work";
     private boolean parent=false,corrupt=false;
     private int backupRequest=0;
+    private TextView sessionStatus;
+    private final Handler accessHandler=new Handler(Looper.getMainLooper());
+    private final Runnable accessTick=new Runnable(){public void run(){refreshSession();accessHandler.postDelayed(this,1000);}};
     private int dp(float n){return Math.round(n*getResources().getDisplayMetrics().density);}
     @Override public void onCreate(Bundle b){super.onCreate(b);storage=getSharedPreferences("parc_economy_v1",MODE_PRIVATE);launcher=getSharedPreferences("parc_launcher",MODE_PRIVATE);
+        if(getIntent().hasExtra("access_package"))tab="Access";
         try{ledger=EconomyLedger.load(storage.getString("ledger",""));}catch(Exception e){corrupt=true;ledger=new EconomyLedger();}
         render();}
-    @Override protected void onStop(){super.onStop();if(parent){parent=false;tab="Work";}}
-    @Override protected void onStart(){super.onStart();if(storage!=null)render();}
+    @Override protected void onStop(){accessHandler.removeCallbacks(accessTick);super.onStop();if(parent){parent=false;tab="Work";}}
+    @Override protected void onStart(){super.onStart();if(storage!=null)render();accessHandler.removeCallbacks(accessTick);accessHandler.post(accessTick);}
     private TextView text(String value,int size,int color,boolean light){TextView t=new TextView(this);t.setText(value);t.setTextSize(size);t.setTextColor(color);t.setTypeface(Typeface.create(light?"sans-serif-light":"sans-serif",Typeface.NORMAL));t.setPadding(0,dp(4),0,dp(4));return t;}
     private LinearLayout col(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.VERTICAL);return v;}
     private LinearLayout row(){LinearLayout v=new LinearLayout(this);v.setOrientation(LinearLayout.HORIZONTAL);v.setGravity(Gravity.CENTER_VERTICAL);return v;}
@@ -61,6 +69,7 @@ public final class EconomyActivity extends Activity {
     private boolean authorized(){if(parent&&!corrupt)return true;message("Parent access required.");return false;}
     private String coins(long n){return n+" ATC";}
     private void render(){
+        sessionStatus=null;
         int c=DayContext.at(java.time.LocalDateTime.now().getHour(),launcher.getInt("morning",6),launcher.getInt("day",13),launcher.getInt("evening",18));
         String theme=launcher.getString("theme","Auto");boolean dark=theme.equals("Dark")||(theme.equals("Auto")&&c==2);
         paper=dark?0xff161616:0xfff7f7f4;ink=dark?0xffefefea:0xff171717;muted=dark?0xffaaaaa6:0xff63635e;rule=dark?0xff393939:0xffdadad5;
@@ -72,9 +81,9 @@ public final class EconomyActivity extends Activity {
         paragraph("Atlas Coin  ·  R"+String.format(Locale.ROOT,"%.2f",ledger.randCents/100.0)+" per ATC");
         if(corrupt){paragraph("Ledger integrity check failed. Transactions are disabled; original data has been retained.");return;}
         if(!storage.contains("pin_hash"))paragraph("Parent: set your PIN before handing over the economy.");
-        LinearLayout tabs=row();for(String t:new String[]{"Work","Market","Assets","Ledger"}){TextView b=action(t,()->{tab=t;render();});b.setTextSize(15);b.setGravity(Gravity.CENTER);if(t.equals(tab))b.setBackgroundColor(rule);tabs.addView(b,new LinearLayout.LayoutParams(0,-2,1));}page.addView(tabs);line();
+        LinearLayout tabs=row();for(String t:new String[]{"Work","Market","Access","Assets","Ledger"}){TextView b=action(t,()->{tab=t;render();});b.setTextSize(15);b.setGravity(Gravity.CENTER);if(t.equals(tab))b.setBackgroundColor(rule);tabs.addView(b,new LinearLayout.LayoutParams(0,-2,1));}page.addView(tabs);line();
         if(parent){button(tab.equals("Admin")?"Administration  ·":"Administration",()->{tab="Admin";render();});}
-        switch(tab){case "Market"->market();case "Assets"->assets();case "Ledger"->history();case "Admin"->{if(parent)admin();else work();}default->work();}
+        switch(tab){case "Market"->market();case "Access"->access();case "Assets"->assets();case "Ledger"->history();case "Admin"->{if(parent)admin();else work();}default->work();}
     }
     private void work(){
         heading("AVAILABLE WORK");String today=LocalDate.now().toString();boolean available=false;
@@ -85,17 +94,70 @@ public final class EconomyActivity extends Activity {
     }
     private void review(EconomyLedger.Claim c){if(!authorized())return;new AlertDialog.Builder(this).setTitle(c.name()).setMessage("Approve completed work and issue "+coins(c.gross()-ledger.taxOn(c.gross(),c.rate()))+" after tax?")
         .setPositiveButton("Approve",(d,w)->{if(authorized())change("approve",c.id());}).setNeutralButton("Return",(d,w)->form("Return work",new String[]{"Reason"},new String[]{""},a->{if(authorized())change("reject",c.id(),a[0]);})).setNegativeButton("Cancel",null).show();}
-    private void market(){heading("MARKET");for(EconomyLedger.Product p:ledger.products.values())if(p.active())item(p.name(),p.kind()+" · "+p.quantity()+" "+p.unit(),coins(p.price())+"  ›",()->confirm("Purchase",p.name()+" costs "+coins(p.price())+". Coins will be held until a parent delivers or refunds it.",()->change("order",EconomyLedger.id(),p.id())));heading("ORDERS");if(ledger.orders.isEmpty())paragraph("No orders yet.");ArrayList<EconomyLedger.Order> list=new ArrayList<>(ledger.orders.values());Collections.reverse(list);for(EconomyLedger.Order o:list)item(o.name(),o.status()+" · "+coins(o.price()),parent&&o.status().equals("pending")?"Review":"",parent&&o.status().equals("pending")?()->reviewOrder(o):null);}
+    private void market(){heading("MARKET");for(EconomyLedger.Product p:ledger.products.values())if(p.active())item(p.name(),(p.kind().equals("privilege")?"manual privilege · not an app unlock":p.kind())+" · "+p.quantity()+" "+p.unit(),coins(p.price())+"  ›",()->confirm("Purchase",p.name()+" costs "+coins(p.price())+". Coins will be held until a parent delivers or refunds it.",()->change("order",EconomyLedger.id(),p.id())));heading("ORDERS");if(ledger.orders.isEmpty())paragraph("No orders yet.");ArrayList<EconomyLedger.Order> list=new ArrayList<>(ledger.orders.values());Collections.reverse(list);for(EconomyLedger.Order o:list)item(o.name(),o.status()+" · "+coins(o.price()),parent&&o.status().equals("pending")?"Review":"",parent&&o.status().equals("pending")?()->reviewOrder(o):null);}
     private void reviewOrder(EconomyLedger.Order o){if(!authorized())return;new AlertDialog.Builder(this).setTitle(o.name()).setMessage("Confirm the physical resource or privilege was supplied, or return the coins.").setPositiveButton("Delivered",(d,w)->{if(authorized())change("deliver",o.id());}).setNeutralButton("Refund",(d,w)->{if(authorized())change("refund",o.id());}).setNegativeButton("Cancel",null).show();}
     private void assets(){for(String kind:new String[]{"asset","resource","privilege"}){heading(kind.equals("asset")?"INFRASTRUCTURE":kind.equals("resource")?"RESOURCES":"PRIVILEGES");boolean any=false;for(var e:ledger.inventory.entrySet())if(e.getKey().startsWith(kind+" / ")){any=true;EconomyLedger.Entry val=e.getValue();item(val.name(),kind,val.amount()+" "+val.unit(),null);}if(!any)paragraph("Nothing recorded yet.");}paragraph("Quantities are recorded manually. Energy is measured in Wh; materials in g; water in L. Privileges are recorded, not enforced by Android.");}
     private void history(){heading("ACCOUNTS");item("Atlas wallet","Spendable balance",coins(ledger.wallet),null);item("Public treasury","Collected tax",coins(ledger.treasury),null);item("Supplier reserve","Available for wages",coins(ledger.reserve),null);item("Purchase escrow","Awaiting delivery or refund",coins(ledger.escrow),null);item("Total issued","All accounts reconcile",coins(ledger.supply),null);heading("POLICY");item("Income tax","Future submissions only",ledger.tax+"%",null);heading("TRANSACTIONS");paragraph("Hash-linked local record · "+ledger.blocks.size()+" entries verified");if(ledger.blocks.isEmpty())paragraph("No transactions yet.");ArrayList<EconomyLedger.Block> list=new ArrayList<>(ledger.blocks);Collections.reverse(list);for(EconomyLedger.Block b:list)item(b.description(),b.time().substring(0,10)+" · "+b.hash().substring(0,12),"",null);}
     private void admin(){if(!authorized())return;heading("WORK");button("Post work  +",()->editTask(null));for(EconomyLedger.Task t:ledger.tasks.values())item(t.name(),coins(t.wage())+" · "+(t.active()?"active":"hidden"),"Edit",()->editTask(t));button("Award income  +",()->form("Verified income",new String[]{"Reason (e.g. sold a plant)","ATC"},new String[]{"","10"},a->{if(authorized())change("income",a[0],a[1]);}));
         heading("MARKET");button("Add market listing  +",()->editProduct(null));for(EconomyLedger.Product p:ledger.products.values())item(p.name(),coins(p.price())+" · "+(p.active()?"active":"hidden"),"Edit",()->editProduct(p));
+        heading("APP ACCESS");paragraph(AccessGuard.ready(this)?"PARC Access is active.":"PARC Access needs the Android Accessibility permission. No reset or device-owner setup.");
+        button("Open Android accessibility settings",()->startActivity(new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)));
+        button("Choose restricted application  +",this::chooseGate);
+        for(EconomyLedger.Gate g:ledger.gates.values())item(g.label(),g.enabled()?coins(g.price())+" / "+g.minutes()+" min":"Free access","Edit",()->editGate(g.pkg(),g.label(),g));
+        button("Set daily limit · "+ledger.dailyLimit+" min",()->form("Daily entertainment limit",new String[]{"Minutes (0–180)"},new String[]{""+ledger.dailyLimit},a->{if(authorized())change("limit",a[0]);}));
+        if(ledger.activePermit!=null&&System.currentTimeMillis()<ledger.activePermit.end())button("End current session",()->{if(authorized())confirm("End session","Remaining time will expire without a refund.",()->{if(authorized())change("revoke");});});
         heading("GOVERNANCE");button("Change tax / exchange rate",()->form("Economic policy",new String[]{"Tax percent (0–100)","Rand cents per ATC","Public reason"},new String[]{""+ledger.tax,""+ledger.randCents,""},a->{if(authorized())change("policy",a);}));
         button("Record treasury expenditure",()->form("Treasury expenditure",new String[]{"ATC (balance "+ledger.treasury+")","Public purpose"},new String[]{"",""},a->{if(authorized())change("spend",a);}));
         heading("PHYSICAL ACCOUNTS");button("Add or use resources",()->form("Resource movement",new String[]{"Type: resource / asset / privilege","Name","Unit (Wh, g, L, min, unit)","Quantity","Add? true / false","Reason"},new String[]{"resource","Electricity","Wh","","true",""},a->{if(authorized())change("resource",a);}));
         heading("BACKUP");button("Export ledger backup",()->backup(false));if(ledger.blocks.isEmpty())button("Restore ledger backup",()->backup(true));
         heading("SECURITY");button("Change parent PIN",()->newPin(false));
+    }
+    private void access(){
+        heading("APP ACCESS");
+        if(!AccessGuard.ready(this))paragraph("App protection is off. A parent must enable PARC Access in Android settings before paid sessions can start.");
+        int used=ledger.minutesBought(LocalDate.now().toString());
+        paragraph("Today: "+used+" / "+ledger.dailyLimit+" minutes purchased");
+        sessionStatus=text("",18,ink,true);page.addView(sessionStatus);refreshSession();line();
+        boolean found=false;for(EconomyLedger.Gate g:ledger.gates.values())if(g.enabled()){
+            found=true;item(g.label(),coins(g.price())+" · "+g.minutes()+" min","Open  ›",()->openPaid(g.pkg()));
+        }
+        if(!found)paragraph("No applications require coins yet.");
+        paragraph("Sessions use elapsed wall time, including time away from the app. Educational apps remain available unless a parent explicitly restricts them.");
+    }
+    private void refreshSession(){
+        if(sessionStatus==null||ledger==null)return;EconomyLedger.Permit p=ledger.activePermit;long now=System.currentTimeMillis();
+        if(p==null||now<p.start()||now>=p.end()){sessionStatus.setText("No active session");return;}
+        long seconds=(p.end()-now+999)/1000;sessionStatus.setText(p.label()+" · "+(seconds/60)+":"+String.format(Locale.ROOT,"%02d",seconds%60)+" remaining");
+    }
+    private void openPaid(String pkg){
+        EconomyLedger.Gate g=ledger.gates.get(pkg);if(g==null||!g.enabled()){message("No paid session required.");return;}
+        if(!AccessGuard.ready(this)){message("Ask a parent to enable PARC Access first.");return;}
+        Intent intent=getPackageManager().getLaunchIntentForPackage(pkg);if(intent==null){message("App is not installed.");return;}
+        long now=System.currentTimeMillis();if(ledger.allowed(pkg,now)){startActivity(intent);return;}
+        confirm("Purchase access",g.label()+" · "+g.minutes()+" minutes for "+coins(g.price())+". Time starts immediately and counts toward today's limit.",()->{
+            if(!AccessGuard.ready(this)){message("PARC Access is not active.");return;}
+            try{EconomyLedger e=ledger.next("permit",pkg,LocalDate.now().toString());
+                if(!storage.edit().putString("ledger",e.serialized()).commit())throw new IllegalStateException("Could not save purchase");
+                ledger=e;render();startActivity(intent);
+            }catch(Exception ex){message(ex.getMessage()==null?"Access purchase failed":ex.getMessage());}
+        });
+    }
+    private void chooseGate(){
+        if(!authorized())return;
+        Intent query=new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        ArrayList<ResolveInfo> apps=new ArrayList<>(getPackageManager().queryIntentActivities(query,0));
+        apps.sort(Comparator.comparing(r->r.loadLabel(getPackageManager()).toString(),String.CASE_INSENSITIVE_ORDER));
+        ArrayList<String> labels=new ArrayList<>(),pkgs=new ArrayList<>();Set<String> seen=new HashSet<>();
+        for(ResolveInfo a:apps){String pkg=a.activityInfo.packageName;if(!seen.add(pkg)||!AccessGuard.eligible(this,pkg))continue;labels.add(a.loadLabel(getPackageManager()).toString());pkgs.add(pkg);}
+        if(labels.isEmpty()){message("No eligible installed apps");return;}
+        new AlertDialog.Builder(this).setTitle("Choose an application").setItems(labels.toArray(new String[0]),(d,w)->editGate(pkgs.get(w),labels.get(w),ledger.gates.get(pkgs.get(w)))).setNegativeButton("Cancel",null).show();
+    }
+    private void editGate(String pkg,String name,EconomyLedger.Gate g){
+        if(!authorized())return;
+        form("Access · "+name,new String[]{"ATC per session","Minutes per session (1–180)","Restricted? true / false"},g==null?new String[]{"5","15","true"}:new String[]{""+g.price(),""+g.minutes(),""+g.enabled()},a->{if(authorized()){
+            if(!a[2].equals("false")&&!AccessGuard.eligible(this,pkg)){message("This app cannot be restricted.");return;}
+            change("gate",pkg,name,a[0],a[1],a[2]);
+        }});
     }
     private void backup(boolean restore){
         if(!authorized())return;if(restore&&!ledger.blocks.isEmpty()){message("Restore is only available for an empty ledger.");return;}
