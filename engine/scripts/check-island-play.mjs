@@ -34,7 +34,7 @@ try{
   ws=new WebSocket(tabs.find(t=>t.type==='page').webSocketDebuggerUrl);
   await new Promise((r,j)=>{ws.onopen=r;ws.onerror=j;});
   let id=0;const pending=new Map(),errors=[];
-  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.text);if(m.id&&pending.has(m.id)){const {resolve,reject}=pending.get(m.id);pending.delete(m.id);m.error?reject(Error(m.error.message)):resolve(m.result);}};
+  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.method==='Runtime.exceptionThrown')errors.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text);if(m.id&&pending.has(m.id)){const {resolve,reject}=pending.get(m.id);pending.delete(m.id);m.error?reject(Error(m.error.message)):resolve(m.result);}};
   function send(method,params={}){return new Promise((resolve,reject)=>{const i=++id;pending.set(i,{resolve,reject});ws.send(JSON.stringify({id:i,method,params}));setTimeout(()=>{if(pending.delete(i))reject(Error('Timeout '+method));},25000).unref();});}
   async function evaluate(expression){const r=await send('Runtime.evaluate',{expression,returnByValue:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text);return r.result.value;}
   await send('Page.enable');await send('Runtime.enable');
@@ -77,10 +77,18 @@ try{
   // First ensure the genuine home terrain initializes, then use level ground for a deterministic touch test.
   const fixture=await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const key='parc.mindatlas.studio.terrain.v1',s=JSON.parse(localStorage.getItem(key));if(!s)return;s.h=s.h.map(()=>3.25);s.trees=[];s.life.adventure=null;localStorage.setItem(key,JSON.stringify(s));})()`});
   await open();await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:fixture.identifier});
+  // Wait until the new WebGL scene has actually painted before starting a held touch.
+  async function frames(n){
+    await send('Runtime.evaluate',{expression:`new Promise(resolve=>{let n=${n};function step(){if(--n<=0)resolve(true);else requestAnimationFrame(step)}requestAnimationFrame(step)})`,awaitPromise:true,returnByValue:true});
+    assert.deepEqual(errors,[]);
+  }
+  await frames(3);
   const before=await evaluate(`JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.player`);
   const r=await evaluate(`(()=>{const j=document.querySelector('#joystick').getBoundingClientRect(),b=document.querySelector('#play-action').getBoundingClientRect();return {x:j.left+j.width*.79,y:j.top+j.height/2,width:j.width,action:b.width,dock:document.querySelector('#dock').hidden}})()`);
   assert.ok(r.width>=80&&r.action>=80&&r.dock);
   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:r.x,y:r.y,id:4}]});
+  await frames(6);
+  console.log('Touch state',await evaluate(`({stick:document.querySelector('#joystick-knob').style.transform,hit:document.elementFromPoint(${r.x},${r.y})?.id,action:document.querySelector('#play-action').textContent})`));
   await pause(1800);
   await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
   const after=await evaluate(`(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide'));return JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.player;})()`);
