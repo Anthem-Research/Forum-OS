@@ -2,10 +2,17 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <queries>
         <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent>
+        <intent><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.HOME"/></intent>
+        <intent><action android:name="android.settings.SETTINGS"/></intent>
         <intent><action android:name="android.intent.action.VIEW"/><data android:scheme="https"/></intent>
     </queries>
-    <application android:label="PARC" android:icon="@drawable/parc_icon" android:allowBackup="false" android:theme="@style/Theme.Parc" android:supportsRtl="true">
-        <activity android:name=".HomeActivity" android:exported="true" android:launchMode="singleTask">
+    <application android:label="PARC Economy" android:icon="@drawable/parc_icon" android:allowBackup="false" android:theme="@style/Theme.Parc" android:supportsRtl="true">
+        <service android:name="org.parc.launcher.AppAccessService" android:exported="true" android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE" android:label="@string/parc_access_name">
+            <intent-filter><action android:name="android.accessibilityservice.AccessibilityService"/></intent-filter>
+            <meta-data android:name="android.accessibilityservice" android:resource="@xml/parc_access_service"/>
+        </service>
+        <activity android:name="org.parc.launcher.EconomyActivity" android:exported="false"/>
+        <activity android:name="org.parc.launcher.HomeActivity" android:exported="true" android:launchMode="singleTask">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.HOME"/>
