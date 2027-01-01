@@ -184,6 +184,86 @@ describe("Island Studio background persistence", () => {
 });
 
 describe("Island Studio expedition lifecycle", () => {
+  it("continues paid construction once per sailing frame across reload and return", { timeout: 60_000 }, () => {
+    const initial = launch();
+    const saved = initial.read();
+    saved.h.fill(3.25);
+    saved.trees = [];
+    saved.life.adventure = null;
+    Object.assign(saved.life.agents[0], { x: 0, z: 0, home: "home-1", food: 100, water: 100 });
+    saved.life.houses = [{ id: "home-1", kind: "home", owner: "person-1", x: 0, z: 0, porch: true }];
+    initial.storage.set(key, JSON.stringify(saved));
+
+    let app = launch(initial.storage);
+    app.get("life-count").onclick?.();
+    const build = app.get("civic-pane-homes").children
+      .flatMap(row => row.children).find(button => button.textContent === "Build");
+    assert.ok(build?.onclick);
+    build.onclick();
+    const paid = app.read().life;
+    assert.equal(paid.houses[0].building.trade, "orchard");
+    assert.equal(paid.houses[0].building.done, 0);
+    assert.equal(paid.strategy.timber, saved.life.strategy.timber - 3);
+    assert.equal(paid.strategy.stone, saved.life.strategy.stone - 1);
+
+    let now = 0;
+    const frames = (count: number) => {
+      for (let i = 0; i < count; i++) app.render(now += 50);
+    };
+    const depart = () => {
+      app.get("chart-toggle").onclick?.();
+      app.get("chart-list").children[0].children[1].onclick?.();
+      assert.equal(app.get("passage").hidden, false);
+    };
+    const arrive = (x: number, y: number) => {
+      app.get("passage-map").emit("pointerdown", { pointerId: 1, clientX: x, clientY: y });
+      const start = now, clock = app.read().life.clock;
+      while (!app.get("passage").hidden && now - start < 15_000) frames(1);
+      assert.equal(app.get("passage").hidden, true);
+      assert.ok(Math.abs(app.read().life.clock - clock - (now - start) / 1000) < 1e-8);
+    };
+    depart();
+    frames(65);
+    const outbound = app.read();
+    assert.equal(outbound.passage.id, "windward");
+    assert.equal(outbound.atlas.active, "home");
+    assert.ok(outbound.life.houses[0].building.done > 0);
+    app.window.emit("pagehide");
+    const checkpoint = app.read();
+    assert.ok(Math.abs(checkpoint.life.clock - paid.clock - 3.25) < 1e-8);
+
+    app = launch(app.storage);
+    now = 0;
+    assert.deepEqual(app.read().life.houses, checkpoint.life.houses);
+    assert.equal(app.read().life.clock, checkpoint.life.clock);
+    arrive(560, 113);
+    assert.equal(app.read().atlas.active, "windward");
+    depart();
+    const away = app.read();
+    app.get("pause").onclick?.();
+    frames(65);
+    app.window.emit("pagehide");
+    assert.deepEqual(app.read().life, away.life);
+    app.get("pause").onclick?.();
+    frames(80);
+    app.window.emit("pagehide");
+    const returning = app.read();
+    assert.ok(Math.abs(returning.life.clock - away.life.clock - 4) < 1e-8);
+    assert.equal(returning.atlas.worlds.windward.life.clock, away.atlas.worlds.windward.life.clock);
+    app = launch(app.storage);
+    now = 0;
+    assert.equal(app.read().passage.id, "home");
+    arrive(240, 587);
+    const home = app.read();
+    assert.equal(home.atlas.active, "home");
+    assert.equal(home.passage, null);
+    assert.equal(home.life.houses.length, 1);
+    assert.equal(home.life.houses[0].trade, "orchard");
+    assert.equal(home.life.houses[0].building, undefined);
+    assert.equal(home.life.strategy.timber, paid.strategy.timber);
+    assert.equal(home.life.strategy.stone, paid.strategy.stone);
+  });
+
   it("keeps the home island intact through an expedition, reload, discovery and return", { timeout: 60_000 }, () => {
     const app=launch();
     app.render(100);

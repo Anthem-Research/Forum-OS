@@ -131,6 +131,7 @@ seaCanvas.addEventListener("pointerdown",e=>{seaCanvas.setPointerCapture(e.point
 seaCanvas.addEventListener("pointermove",e=>{if(seaCanvas.hasPointerCapture(e.pointerId))steerSea(e);});
 seaCanvas.addEventListener("pointercancel",()=>helm=null);
 function sailFrame(dt){
+ if(dt>0&&!life.paused)(atlas.active===E.HOME?life:homeSimulation)?.update(Math.min(.07,dt));
  const p=passage,c=course,ctx=seaCanvas.getContext("2d"),w=seaCanvas.clientWidth,h=seaCanvas.clientHeight,r=Math.min(w,h)*.72/Math.max(.85,c.length);
  const px=x=>w/2+(x-c.x/2)*r,py=y=>h/2+(y-c.y/2)*r;
  let vx=Number(keys.has("ArrowRight")||keys.has("d"))-Number(keys.has("ArrowLeft")||keys.has("a")),vy=Number(keys.has("ArrowDown")||keys.has("s"))-Number(keys.has("ArrowUp")||keys.has("w"));
@@ -143,7 +144,10 @@ function sailFrame(dt){
   p.x=clamp(p.x+Math.cos(p.heading)*step,c.x/2-(w*.45)/r,c.x/2+(w*.45)/r);
   p.y=clamp(p.y+Math.sin(p.heading)*step,c.y/2-(h*.45)/r,c.y/2+(h*.45)/r);
  }
- if(Math.hypot(p.x-c.x,p.y-c.y)<.064){completeVoyage();return;}
+ if(Math.hypot(p.x-c.x,p.y-c.y)<.064){
+  if(atlas.active===E.HOME)homeSave.life=life.serialize();
+  completeVoyage();return;
+ }
  if(Math.floor(waterTime/3)!==Math.floor((waterTime+dt)/3))save();waterTime+=dt;
  const ratio=Math.min(2,devicePixelRatio||1);
  if(seaCanvas.width!==w*ratio||seaCanvas.height!==h*ratio){seaCanvas.width=w*ratio;seaCanvas.height=h*ratio;}
