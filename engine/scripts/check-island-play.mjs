@@ -116,6 +116,19 @@ try{
   await send('Emulation.setDeviceMetricsOverride',{width:1000,height:700,deviceScaleFactor:1,mobile:true});
   await evaluate("localStorage.removeItem('parc.mindatlas.studio.terrain.v1')");
   await open();await frames(3);
+  await evaluate("document.querySelector('#zone-toggle').click()");
+  await frames(2);
+  const zoneTap=async(x,y)=>{
+    await send("Input.dispatchTouchEvent",{type:"touchStart",touchPoints:[{x,y,id:6}]});
+    await send("Input.dispatchTouchEvent",{type:"touchEnd",touchPoints:[]});
+  };
+  await zoneTap(494,328);
+  await evaluate("document.querySelector('#zone-nature').click()");
+  await zoneTap(575,310);await frames(3);
+  const count=await evaluate("(()=>{window.dispatchEvent(new PageTransitionEvent('pagehide'));return JSON.parse(localStorage.getItem('parc.mindatlas.studio.terrain.v1')).life.zones.cells.length})()");
+  console.log("Zoned parcels",count);assert.ok(count>0);
+  await writeFile('artifacts/island-zoning.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:86})).data,'base64'));
+  await evaluate("document.querySelector('#zone-toggle').click()");await frames(2);
   // Pinch to inspect the full island using the same touch path as the tablet.
   const pair=dx=>[ {x:500-dx,y:350,id:0},{x:500+dx,y:350,id:1} ];
   await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:pair(190)});

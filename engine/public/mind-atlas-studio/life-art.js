@@ -10,10 +10,70 @@ function orb(x,y,z,r,h,col,seg=10){cone(x,y,z,0,h*.35,r,col,seg);cone(x,y+h*.35,
 function ellipsoid(x,y,z,rx,ry,rz,ang,col,seg=9){const cs=Math.cos(ang),sn=Math.sin(ang);let v=(a,b)=>{let u=Math.cos(a)*Math.cos(b)*rx,w=Math.sin(a)*Math.cos(b)*rz;return [x+u*cs+w*sn,y+Math.sin(b)*ry,z-u*sn+w*cs];};for(let i=0;i<seg;i++)for(let j=0;j<4;j++){let a=i*Math.PI*2/seg,b=(i+1)*Math.PI*2/seg,t=-Math.PI/2+j*Math.PI/4,q=t+Math.PI/4;quad(v(a,t),v(b,t),v(b,q),v(a,q),col);}}
 function append(mesh){for(let i=0;i<mesh.p.length;i++){p.push(mesh.p[i]);n.push(mesh.n[i]);c.push(mesh.c[i]);}}
 function out(){return {p:new Float32Array(p),n:new Float32Array(n),c:new Float32Array(c)};}return {tri,quad,box,cone,orb,ellipsoid,append,out};}
+function craft(m,s,x,y,z){
+ const timber=[.43,.29,.19],ochre=[.83,.55,.2],cream=[.93,.85,.67],slate=[.24,.38,.4],brick=[.7,.31,.19];
+ const angle=Math.floor(T.hash(x,z)*4)*Math.PI/2,cs=Math.cos(angle),sn=Math.sin(angle);
+ const pt=(a,b,c)=>[x+a*cs+c*sn,y+b,z-a*sn+c*cs];
+ function box(a,b,c,w,h,d,col){m.box(...pt(a,b,c),w,h,d,col,angle);}
+ function roof(a,b,c,w,d,col){
+  for(const i of [-1,1]){
+   m.quad(pt(a-w,b,c+d*i),pt(a-w,b+.42,c),pt(a+w,b+.42,c),pt(a+w,b,c+d*i),col);
+   m.tri(pt(a+w*i,b,c-d),pt(a+w*i,b+.42,c),pt(a+w*i,b,c+d),cream);
+  }
+  box(a,b+.42,c,w*2+.03,.045,.052,timber);
+ }
+ if(s.kind==="apiary"){
+  for(let i=0;i<4;i++){
+   const a=i%2*.83-.415,c=Math.floor(i/2)*.78-.39;
+   box(a,.02,c,.52,.1,.52,timber);
+   for(let j=0;j<3;j++)box(a,.13+j*.145,c,.43,.132,.44,j===1?cream:ochre);
+   box(a,.22,c+.228,.23,.04,.02,timber);box(a,.57,c,.53,.08,.53,slate);
+  }
+  for(let j=0;j<15;j++){const t=j*2.4;m.orb(x+.85*Math.sin(t),y+.03,z+.85*Math.cos(t),.055,.1,j%2?cream:ochre,5);}
+ }else if(s.kind==="bakery"){
+  box(-.15,0,0,1.18,.8,1.1,cream);roof(-.15,.8,0,.69,.64,brick);
+  box(.27,.53,-.2,.23,1.04,.22,brick);box(.27,1.54,-.2,.29,.08,.28,timber);
+  box(-.48,0,.563,.28,.55,.04,slate);box(.07,.26,.564,.44,.31,.04,timber);
+  for(let j=0;j<7;j++)box(-.61+j*.16,.64,.66,.155,.055,.37,j%2?cream:brick);
+  box(.09,.12,.69,.65,.21,.3,timber);
+  for(let k=0;k<5;k++)m.orb(...pt(-.16+k*.12,.32,.69),.069,.12,ochre,6);
+  m.orb(...pt(.56,.02,-.06),.38,.68,brick,8);
+ }else{
+  for(let a of [-.61,.61])for(let c of [-.4,.4])box(a,0,c,.12,1.09,.11,timber);
+  roof(0,1,0,.77,.55,slate);
+  box(0,.24,0,1.34,.16,.64,timber);
+  for(let j=0;j<4;j++)box(0,j*.085,.68,1.28,.075,.22,j%2?ochre:timber);
+  for(let j=0;j<5;j++)box(0,.42+j*.076,0,1.1,.063,.28,cream);
+ }
+}
+function districtArt(m,life,h){
+ const zones=life.zones;if(!zones)return;
+ for(const p of zones.plans){
+  const y=T.height(T.sample(h,p.x,p.z)),wood=[.51,.34,.19];
+  m.box(p.x,y,p.z,1.35,.06,1.18,[.79,.68,.51]);
+  for(const i of [-1,1])for(const j of [-1,1]){
+   m.box(p.x+i*.57,y,p.z+j*.48,.068,p.done?.9:.35,.068,wood);
+   if(p.done)m.box(p.x,y+.74,p.z+j*.48,1.28,.076,.087,wood);
+  }
+  for(let j=0;j<4;j++)m.box(p.x,y+.06+j*.055,p.z+.26,.85,.047,.15,wood);
+ }
+ let blooms=0;
+ for(const p of zones.cells.values()){
+  if(p.type!=="nature"||blooms>=320)continue;
+  for(let i=0;i<3;i++){
+   const x=p.x+T.hash(p.x+i,p.z)*.86-.43,z=p.z+T.hash(p.z+i+7,p.x)*.86-.43,v=T.sample(h,x,z);
+   if(v<2)continue;
+   const y=T.height(v);blooms++;
+   m.tri([x-.07,y,z],[x,y+.22,z+.04],[x+.06,y,z],[.29,.47,.22]);
+   m.box(x,y+.15,z,.094,.065,.092,[[.96,.79,.31],[.92,.87,.72],[.79,.43,.42]][i]);
+  }
+ }
+}
 function infrastructure(m,life,h){if(!life.works)return;
   const wood=[.58,.45,.31],stone=[.78,.75,.65],dark=[.35,.35,.29],wheat=[.83,.66,.28],grass=[.54,.63,.35];
   for(let s of life.works.sites){if(!life.works.active(s))continue;let x=s.x,z=s.z,y=T.height(T.sample(h,x,z));
-    if(s.kind==="farm"){
+    if(["bakery","apiary","sawmill"].includes(s.kind))craft(m,s,x,y,z);
+    else if(s.kind==="farm"){
       m.box(x,y+.006,z,1.72,.035,1.72,[.53,.44,.30]);
       for(let row=0;row<5;row++){let xx=x-.65+row*.325;m.box(xx,y+.044,z,.13,.025,1.53,[.39,.34,.25]);for(let i=0;i<6;i++){let zz=z-.64+i*.255,hh=.13+s.progress*.29,dx=(T.hash(row,i)-.5)*.07;m.cone(xx+dx,y+.07,zz,.028,hh,.009,grass,4);m.orb(xx+dx,y+.07+hh*.63,zz,.052,.10+s.progress*.05,wheat,5);}}
       for(let u of [-.88,.88])for(let v of [-.88,.88])m.box(x+u,y,z+v,.095,.28,.095,wood);
@@ -33,7 +93,17 @@ function infrastructure(m,life,h){if(!life.works)return;
     }
   }
 }
-function vessels(m,life,h){if(!life.works)return;for(let s of life.works.sites){let x=s.x,z=s.z,y=T.height(T.sample(h,x,z));if(s.kind==="mill"&&life.works.active(s)){
+function vessels(m,life,h){if(!life.works)return;for(let s of life.works.sites){let x=s.x,z=s.z,y=T.height(T.sample(h,x,z));  if(life.works.active(s)&&s.kind==="apiary"&&life.zones?.near("nature",s,4)){
+   for(let i=0;i<7;i++){
+    const a=life.clock*(1.3+i*.12)+i*2.4;
+    m.box(x+Math.sin(a)*.94,y+.82+Math.cos(3*a)*.23,z+Math.cos(a*1.3)*.82,.095,.056,.065,[.96,.69,.12],a);
+   }
+  }
+  if(s.kind==="bakery"&&life.works.active(s)&&life.works.grain>=2){
+   const a=Math.floor(T.hash(x,z)*4)*Math.PI/2;
+   for(let i=0;i<3;i++){const t=(life.clock*.6+i/3)%1;m.orb(x+.27*Math.cos(a)-.2*Math.sin(a)+t*.25,y+1.65+t*.58,z-.27*Math.sin(a)-.2*Math.cos(a),.06+t*.07,.13,[.82,.83,.77],6);}
+  }
+if(s.kind==="mill"&&life.works.active(s)){
   let angle=life.clock*(life.works.windy(s)?1.25:.12);for(let i=0;i<4;i++){let a=angle+i*Math.PI/2,dx=Math.cos(a),dy=Math.sin(a),px=-dy,pY=dx,cx=x,cy=y+1.16,zz=z+.58;
   let v=(r,t)=>[cx+dx*r+px*t,cy+dy*r+pY*t,zz];m.quad(v(.08,-.045),v(.87,-.045),v(.87,.045),v(.08,.045),[.47,.37,.25]);m.quad(v(.25,.06),v(.82,.06),v(.82,.27),v(.32,.23),[.92,.89,.73]);}
   }else if(s.kind==="meadow"&&life.works.active(s)){for(let i=0;i<3;i++){let a=life.clock*.25+i*2.094,xx=x+Math.sin(a)*.48,zz=z+Math.cos(a)*.48,head=a+.9;for(let k of [-1,1])for(let j of [-1,1])m.box(xx+k*.10,y,zz+j*.15,.064,.13,.064,[.35,.32,.27]);m.orb(xx,y+.11,zz,.19,.28,[.88,.87,.77],8);m.orb(xx+Math.sin(head)*.22,y+.16,zz+Math.cos(head)*.22,.10,.18,[.37,.36,.31],7);}}
@@ -81,6 +151,14 @@ for(const b of life.houses){
   box(-.29,.65+rise,-.15,.15,.63,.15,brick);box(-.29,1.25+rise,-.15,.2,.06,.2,wood);
  }else if(family===3){
   for(const side of [-1,1]){box(.55*side,.07,.24,.15,.19,.42,wood);box(.55*side,.26,.24,.14,.07,.38,[.36,.51,.22]);}
+ }
+ if(b.planned){
+  const plaster=family%2?[.86,.74,.52]:[.74,.81,.72];
+  box(-.51,0,-.03,.44,.66,.72,plaster);
+  gable(-.51,.66,-.03,.29,.43,slate);
+  box(-.55,.22,.34,.19,.23,.025,glass);
+  box(-.55,.22,.36,.02,.23,.02,lime);
+  for(let k=0;k<4;k++)box(.41+k*.085,.02,-.66,.068,.19,.21,k%2?brick:lime);
  }
  if(b.extension==="pantry"){
   box(0,0,-.63,.69,.57,.51,oak);gable(0,.56,-.63,.40,.34,brick);
@@ -142,7 +220,7 @@ if(life.adventure?.station){const b=life.adventure.station;if(life.flat(b.x,b.z,
   for(let i=0;i<4;i++){let y0=y+.27+i*.18;m.box(x-.34,y0,z+.16,.024,.022,.12,[.70,.66,.56]);}
   m.box(x-.54,y,z-.42,.055,1.42,.055,wood);m.tri([x-.54,y+1.42,z-.42],[x-.54,y+1.16,z-.42],[x-.91,y+1.31,z-.42],[.65,.30,.17]);
  }}
- infrastructure(m,life,h);let result=m.out();
+ districtArt(m,life,h);infrastructure(m,life,h);let result=m.out();
 if(D){
   // Keep subtle roof detail and outlines, without tracing each footpath triangle.
   let seams=root.AtlasIllustration?root.AtlasIllustration.creases(result,.16):new Float32Array(),ink=new Float32Array(seams.length+designInk.length);

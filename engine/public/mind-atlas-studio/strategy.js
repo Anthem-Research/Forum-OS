@@ -7,7 +7,7 @@ const policies={
  construct:{name:"Construct",description:"1 food · 4 materials",roles:["material","material","food","material","material"],food:.78,sea:.65},
  maritime:{name:"Fish & sail",description:"1 food · 1 materials · 3 sea",roles:["sea","material","sea","food","sea"],food:.83,sea:1.65}
 };
-const costs={farm:[3,1],mill:[3,2],meadow:[2,1],dock:[4,2]};
+const costs={bakery:[3,2],apiary:[2,1],sawmill:[4,2],farm:[3,1],mill:[3,2],meadow:[2,1],dock:[4,2]};
 const projects={
  agriculture:{name:"Agriculture",cost:[3,2],duration:15,need:"A watered farm",effect:"Farms produce 50% more grain."},
  engineering:{name:"Engineering",cost:[4,3],duration:20,need:"Two homes and a working mill",effect:"Every new building costs 1 less timber and 1 less stone (minimum 1)."},
@@ -161,7 +161,9 @@ function create(bridge,life,saved={}){
  function stage(){return Object.keys(posts).length?"Archipelago":completed.has("navigation")?"Maritime settlement":homes()>=8?"Town":homes()>=2?"Village":"Camp";}
  function status(){return {jobs:{...jobs},policy,timber:Math.floor(timber),stone:Math.floor(stone),stage:stage(),homes:homes(),project:project?{...project}:null,completed:[...completed],posts:{...posts},ready:Object.fromEntries(Object.keys(projects).map(id=>[id,requirement(id)])),harbour:active("dock"),population:life.agents.length,welcome,growth:Math.floor(growth),growthReady:growthReady(),ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r,timber:Math.floor(r.timber),stone:Math.floor(r.stone),food:Math.floor(r.food),growth:Math.floor(r.growth),cooldown:Math.ceil(r.cooldown),quote:quote(id)}]))};}
  function serialize(){return {version:3,round,marketAt,jobs:{...jobs},policy,timber,stone,welcome,growth,era,ownership,neighbours:Object.fromEntries(Object.entries(neighbours).map(([id,r])=>[id,{...r}])),project:project?{...project}:null,completed:[...completed],posts:{...posts}};}
- return {market,deal,develop,build,cancel,districts,bonus,assign,job:id=>jobs[id]||"auto",contact,owner,quote,trade,sign,setWelcome,costFor,canBuild,purchase,setPolicy,role,materialTargets,deliver,start,addPost,tick,multiplier,canExplore,status,serialize};
+ function canSettle(){return life.agents.length<populationLimit&&foodReserve()>=life.agents.length*2+6&&enough([2,1]);}
+ function paySettlement(){spend([2,1]);life.takeFood(6);}
+ return {canSettle,paySettlement,cutTimber:()=>transfer("timber",2),market,deal,develop,build,cancel,districts,bonus,assign,job:id=>jobs[id]||"auto",contact,owner,quote,trade,sign,setWelcome,costFor,canBuild,purchase,setPolicy,role,materialTargets,deliver,start,addPost,tick,multiplier,canExplore,status,serialize};
 }
 root.IslandStrategy={create,trades,policies,projects,costs,postCost,resourceByIsland,factions,populationLimit};
 })(globalThis);

@@ -30,12 +30,13 @@ function create(bridge,life,saved){
       for(let n of nodes){let d=dist(n,q);if(n.kind==="berries"&&d<4)flowers=Math.max(flowers,1-d/4);if(n.kind==="spring"&&d<7)water=Math.max(water,1-d/7);}
      }
      const score=(kind,value)=>{if(value>0)out[kind].push({...q,score:value});};
+     if(v>=2&&life.zones?.at(x,z)==="nature"){score("butterfly",6);score("hare",4);score("deer",3);}
      if(v>=2){score("hare",forest>=1&&forest<8?1.1+water:.27+flowers);score("deer",forest>=2?1+water*.9:water*.25);score("butterfly",flowers>.15?1.7+flowers:forest>=1?.27: .11);}
      if(v<1){score("fish",v>-.65?1.8:.33);score("gull",v>-.9?1.25:.32);score("seal",v>.05?1.2:.18);}
      else if(shore(q)){score("gull",1.6);score("seal",1.6);}
    }
    habitats=out;
-   for(let k of ids){let list=out[k],weight=list.reduce((a,b)=>a+b.score,0),div={hare:22,deer:27,butterfly:17,gull:34,fish:37,seal:26}[k];capacities[k]=Math.min(species[k].cap,weight>1?Math.max(1,Math.round(weight/div)):0);}
+   for(let k of ids){let list=out[k],weight=list.reduce((a,b)=>a+b.score,0),div={hare:22,deer:27,butterfly:17,gull:34,fish:37,seal:26}[k];capacities[k]=Math.min(species[k].cap+(k==="butterfly"&&life.zones?.cells.size&&list.some(q=>q.score>=6)?3:0),weight>1?Math.max(1,Math.round(weight/div)):0);}
    revision=life.revision;changed=true;
  }
  function choose(kind,origin=null,preferNear=false){
