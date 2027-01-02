@@ -140,5 +140,21 @@ try{
 
   assert.equal(await evaluate("document.querySelector('#locate').hidden"),false);
   assert.deepEqual(errors,[]);
+  // Exercise the same 3D scene at village scale with a populated test save.
+  const settled=await send('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+    const key='parc.mindatlas.studio.terrain.v1',s=JSON.parse(localStorage.getItem(key));
+    if(!s)return;
+    const points=[[-1,3],[1,9],[-6,8.5],[1.5,4.5],[-1.5,5.5]];
+    s.life.houses=points.map(([x,z],i)=>({id:'home-'+(5+i),kind:'home',x,z,owner:'person-'+(i+1),facing:i%2,porch:true,trade:['school','forge',null,'orchard',null][i],loft:i===0,extension:i===3?'pump':undefined}));
+    s.life.agents.forEach((a,i)=>a.home=s.life.houses[i].id);
+    s.life.serial=12;s.life.clock=28;s.life.zones={cells:[],plans:[]};
+    localStorage.setItem(key,JSON.stringify(s));
+  })()`});
+  await open();await frames(3);
+  await send('Page.removeScriptToEvaluateOnNewDocument',{identifier:settled.identifier});
+  await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:500,y:350,deltaX:0,deltaY:-600});
+  await frames(3);
+  await writeFile('artifacts/island-village.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:93})).data,'base64'));
+  assert.deepEqual(errors,[]);
   console.log('PASS Classic: portrait touch, release, save, time selection and landscape Journal.');
 }finally{ws?.close();chrome.kill();server.close();await pause(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

@@ -109,7 +109,12 @@ if(s.kind==="mill"&&life.works.active(s)){
   }else if(s.kind==="meadow"&&life.works.active(s)){for(let i=0;i<3;i++){let a=life.clock*.25+i*2.094,xx=x+Math.sin(a)*.48,zz=z+Math.cos(a)*.48,head=a+.9;for(let k of [-1,1])for(let j of [-1,1])m.box(xx+k*.10,y,zz+j*.15,.064,.13,.064,[.35,.32,.27]);m.orb(xx,y+.11,zz,.19,.28,[.88,.87,.77],8);m.orb(xx+Math.sin(head)*.22,y+.16,zz+Math.cos(head)*.22,.10,.18,[.37,.36,.31],7);}}
   else if(s.kind==="dock"){let b=s.boat;if(T.sample(h,b.x,b.z)>=1)continue;let bx=b.x,bz=b.z,ang=b.heading,cos=Math.cos(ang),sin=Math.sin(ang),v=(a,c,d)=>[bx+a*cos+d*sin,c,bz-a*sin+d*cos];
     let hull=[v(0,.23,.76),v(.34,.22,.35),v(.31,.22,-.43),v(0,.22,-.67),v(-.31,.22,-.43),v(-.34,.22,.35)],bottom=v(0,-.08,0);for(let i=0;i<hull.length;i++)m.tri(hull[i],bottom,hull[(i+1)%hull.length],[.52,.33,.19]);for(let i=1;i<hull.length-1;i++)m.tri(hull[0],hull[i],hull[i+1],[.73,.61,.43]);m.box(bx,.22,bz,.065,1.03,.065,[.43,.36,.25],ang);
-    m.tri(v(.025,1.22,0),v(.025,.39,.0),v(.025,.39,.63),[.91,.89,.75]);m.tri(v(-.025,.98,-.04),v(-.025,.39,-.05),v(-.025,.39,-.48),[.79,.77,.63]);
+    const billow=.13+.03*Math.sin(life.clock*1.7+bx);
+    for(let i=0;i<5;i++){
+     const strip=(j,w)=>v(.025+billow*Math.sin(j*Math.PI/5)*w,.39+j*.166,(1-j/5)*w*.63);
+     m.quad(strip(i,0),strip(i,1),strip(i+1,1),strip(i+1,0),i===1?[.77,.30,.17]:[.98,.91,.72]);
+    }
+    m.tri(v(0,1.26,0),v(0,1.11,0),v(.075,1.19,-.39),[.81,.23,.13]);m.tri(v(-.025,.98,-.04),v(-.025,.39,-.05),v(-.025,.39,-.48),[.79,.77,.63]);
     let q=v(.15,.24,-.18);m.orb(q[0],q[1],q[2],.12,.31,s.id===life.works.aboard?[.24,.39,.61]:[.64,.45,.29],7);m.orb(q[0],q[1]+.29,q[2],.098,.18,[.91,.73,.47],7);
     if(b.path.length){let wake=[.64,.82,.79];m.tri(v(-.12,.025,-.62),v(-.52,.025,-1.45),v(-.15,.025,-1.18),wake);m.tri(v(.12,.025,-.62),v(.52,.025,-1.45),v(.15,.025,-1.18),wake);}
   }
@@ -119,6 +124,14 @@ if(D){
   const ink=[];
   for(const b of life.houses){
    const home=D.buildings(T,h,[b],life.nodes,(x,z,r)=>life.flat(x,z,r));
+   const tiles=[[.68,.30,.18],[.30,.40,.43],[.54,.30,.21],[.68,.41,.24],[.37,.48,.46]];
+   const tint=tiles[Math.floor(T.hash(b.x,b.z+5)*tiles.length)];
+   for(let i=0;i<home.c.length;i+=3){
+    const c=home.c;
+    if(c[i]>.54&&c[i]<.81&&c[i+1]<.57&&c[i+2]<.49){
+     const weight=.88+.15*c[i];for(let j=0;j<3;j++)c[i+j]=weight*tint[j];
+    }
+   }
    if(b.loft)for(const coords of [home.p,home.l])for(let i=1;i<coords.length;i+=3)coords[i]+=.54;
    m.append(home);for(const n of home.l)ink.push(n);
   }
@@ -228,6 +241,14 @@ if(D){
   if(!editing&&pathGeometry)m.append(pathGeometry);result=m.out();result.ink=ink;
 }
 return result;}
+// Stable clothing and proportions from the resident's identity.
+const dyes=[[.84,.33,.16],[.21,.45,.39],[.53,.29,.24],[.32,.37,.57],[.82,.60,.21],[.53,.36,.49]];
+const skinTones=[[.93,.72,.5],[.70,.45,.29],[.47,.29,.20],[.82,.57,.39]];
+const yarn=[[.22,.16,.13],[.36,.24,.14],[.67,.45,.26],[.29,.24,.20]];
+function portrait(a,king){
+ const id=Number(a.id.split("-")[1])||0,choice=(set,n)=>set[Math.floor(T.hash(id,n)*set.length)];
+ return {size:king?1.16:.87+.16*T.hash(id,32),skin:king?skinTones[0]:choice(skinTones,28),coat:king?[.79,.22,.09]:dyes[(id-1)%6],hair:choice(yarn,13),hat:id%4};
+}
 function people(life,h){let m=meshBuilder();
  for(const b of life.houses){
   if(b.extension!=="pump"||!life.flat(b.x,b.z,.65))continue;
@@ -240,19 +261,27 @@ function people(life,h){let m=meshBuilder();
   }
   m.orb(x,y-.07,z,.072,.14,[.25,.25,.23],6);
  }
-for(let a of [life.player,...life.agents]){if(a===life.player&&life.works?.aboard)continue;if(!life.dry(a.x,a.z))continue;let king=a===life.player,s=king?1.04:.92,x=a.x,z=a.z,y=a.y+(king&&a.hop>0?Math.sin(Math.PI*a.hop/.48)*.64:0),ang=a.heading,sin=Math.sin(ang),cos=Math.cos(ang),skin=[.92,.75,.47],coat=king?[.21,.39,.60]:[[.66,.48,.29],[.43,.59,.45],[.57,.42,.36],[.49,.49,.65],[.68,.64,.36]][Number(a.id.split("-")[1])-1]||[.48,.60,.43],swing=a.moving?Math.sin(a.step)*.105*s:0,bob=a.moving?Math.abs(Math.sin(a.step))*.035*s:0;
+for(let a of [life.player,...life.agents]){if(a===life.player&&life.works?.aboard)continue;if(!life.dry(a.x,a.z))continue;let king=a===life.player,look=portrait(a,king),s=look.size,x=a.x,z=a.z,y=a.y+(king&&a.hop>0?Math.sin(Math.PI*a.hop/.48)*.64:0),ang=a.heading,sin=Math.sin(ang),cos=Math.cos(ang),skin=look.skin,coat=look.coat,swing=a.moving?Math.sin(a.step)*.105*s:0,bob=a.moving?Math.abs(Math.sin(a.step))*.035*s:0;
 let off=(u,v)=>[x+u*cos+v*sin,z-u*sin+v*cos];
 for(let k of [-1,1]){let [xx,zz]=off(k*.070*s,k*swing);m.box(xx,y,zz,.09*s,.105*s,.15*s,[.35,.32,.26],ang);m.box(xx,y+.095*s,zz,.085*s,.29*s,.09*s,[.64,.57,.40],ang);}
 m.cone(x,y+.34*s+bob,z,.135*s,.32*s,.10*s,coat,8,ang);for(let k of [-1,1]){let [xx,zz]=off(k*.155*s,-k*swing*.5);m.orb(xx,y+.32*s+bob,zz,.045*s,.29*s,skin,7);}
 m.orb(x,y+.64*s+bob,z,.105*s,.22*s,skin,10);for(let k of [-1,1]){let [xx,zz]=off(k*.040*s,.096*s);m.orb(xx,y+.72*s+bob,zz,.028*s,.053*s,[.24,.23,.20],6);}
 let [mx,mz]=off(0,.102*s);m.box(mx,y+.72*s+bob,mz,.053*s,.013*s,.009*s,[.65,.26,.23],ang);
-if(king){m.cone(x,y+.84*s+bob,z,.17*s,.025*s,.15*s,[.55,.38,.20],12,ang);m.cone(x,y+.86*s+bob,z,.105*s,.095*s,.09*s,[.86,.67,.38],10,ang);let [xx,zz]=off(0,-.15*s);m.box(xx,y+.36*s+bob,zz,.22*s,.28*s,.11*s,[.69,.43,.24],ang);}else{m.cone(x,y+.83*s+bob,z,.108*s,.055*s,.09*s,[.48,.36,.25],10,ang);if(a.wood>0){let [xx,zz]=off(0,-.19*s);for(let k=0;k<Math.min(3,a.wood);k++)m.box(xx+(k-1)*.065,y+.29*s,zz,.055*s,.47*s,.075*s,[.53,.37,.19],ang+.2);}if(/Tending|Working|Milling|Harvesting/.test(a.action)){let [xx,zz]=off(.25*s,.12*s);m.box(xx,y+.08*s,zz,.035,.45*s,.035,[.46,.32,.19],ang);m.box(xx,y+.08*s,zz,.21*s,.08*s,.06*s,[.45,.46,.40],ang);}}}
+m.cone(x,y+.613*s+bob,z,.122*s,.058*s,.112*s,king?[.94,.78,.38]:[.93,.88,.72],9,ang);
+if(king){m.cone(x,y+.84*s+bob,z,.17*s,.025*s,.15*s,[.55,.38,.20],12,ang);m.cone(x,y+.86*s+bob,z,.105*s,.095*s,.09*s,[.86,.67,.38],10,ang);let [xx,zz]=off(0,-.15*s);m.box(xx,y+.36*s+bob,zz,.22*s,.28*s,.11*s,[.69,.43,.24],ang);}else{m.cone(x,y+.794*s+bob,z,.12*s,.09*s,.078*s,look.hair,9,ang);
+ if(look.hat===1){m.cone(x,y+.823*s+bob,z,.196*s,.036*s,.172*s,[.83,.66,.33],10,ang);m.cone(x,y+.85*s+bob,z,.11*s,.09*s,.064*s,[.86,.72,.41],9,ang);}
+ if(look.hat===2){let [px,pz]=off(0,-.096*s);m.orb(px,y+.778*s+bob,pz,.072*s,.14*s,look.hair,7);}
+ if(look.hat===3)m.orb(x,y+.80*s+bob,z,.125*s,.14*s,coat,9);
+ if(a.wood>0){let [xx,zz]=off(0,-.19*s);for(let k=0;k<Math.min(3,a.wood);k++)m.box(xx+(k-1)*.065,y+.29*s,zz,.055*s,.47*s,.075*s,[.53,.37,.19],ang+.2);}if(/Tending|Working|Milling|Harvesting/.test(a.action)){let [xx,zz]=off(.25*s,.12*s);m.box(xx,y+.08*s,zz,.035,.45*s,.035,[.46,.32,.19],ang);m.box(xx,y+.08*s,zz,.21*s,.08*s,.06*s,[.45,.46,.40],ang);}}}
 vessels(m,life,h);adventureArt(m,life,h);return m.out();}
 function wildlife(m,a,life,h){
+ const variant=T.hash(Number(String(a.id).split("-").pop())||0,76);
  let {x,z,heading:ang,kind}=a,v=T.sample(h,x,z),y=T.height(v),t=life.clock,cs=Math.cos(ang),sn=Math.sin(ang),off=(u,w)=>[x+u*cs+w*sn,z-u*sn+w*cs],dark=[.19,.24,.23];
- if(kind==="hare"){let hop=a.moving?Math.abs(Math.sin(t*12+x))*.14:0;y+=hop;let fur=[.61,.46,.32];m.ellipsoid(x,y+.16,z,.16,.16,.24,ang,fur,7);let [xx,zz]=off(0,.17);m.ellipsoid(xx,y+.27,zz,.12,.13,.14,ang,[.70,.54,.38],7);for(let k of [-1,1]){let [ex,ez]=off(k*.067,.16);m.ellipsoid(ex,y+.47,ez,.04,.16,.05,ang,fur,6);m.ellipsoid(ex,y+.47,ez+.016,.021,.12,.025,ang,[.80,.58,.48],5);let [ix,iz]=off(k*.10,.24);m.orb(ix,y+.27,iz,.022,.044,dark,5);}let [tx,tz]=off(0,-.23);m.orb(tx,y+.12,tz,.08,.12,[.85,.80,.67],6);return;}
- if(kind==="deer"){let fur=[.59,.38,.24],pace=a.moving?Math.sin(t*8+x)*.07:0;for(let u of [-1,1])for(let w of [-1,1]){let [xx,zz]=off(u*.115,w*.23+u*w*pace);m.box(xx,y,zz,.049,.46,.055,[.35,.28,.21],ang);m.box(xx,y,zz,.07,.07,.085,dark,ang);}
-   m.ellipsoid(x,y+.48,z,.19,.24,.40,ang,fur,9);let [nx,nz]=off(0,.29);m.ellipsoid(nx,y+.68,nz,.115,.25,.15,ang,fur,7);let [xx,zz]=off(0,.40);m.ellipsoid(xx,y+.88,zz,.13,.13,.17,ang,[.65,.45,.30],7);for(let k of [-1,1]){let [ex,ez]=off(k*.14,.42);m.ellipsoid(ex,y+.96,ez,.10,.035,.065,ang,[.74,.54,.36],6);let [ax,az]=off(k*.075,.31);m.box(ax,y+.96,az,.025,.17,.027,[.59,.48,.34],ang);m.box(ax+k*.045,y+1.07,az,.10,.025,.025,[.59,.48,.34],ang);}return;}
+ if(kind==="hare"){let hop=a.moving?Math.abs(Math.sin(t*12+x))*.14:0;y+=hop;let fur=variant>.52?[.60,.43,.26]:[.46,.38,.30];m.ellipsoid(x,y+.16,z,.16,.16,.24,ang,fur,7);let [xx,zz]=off(0,.17);m.ellipsoid(xx,y+.27,zz,.12,.13,.14,ang,[.70,.54,.38],7);for(let k of [-1,1]){let [ex,ez]=off(k*.067,.16);m.ellipsoid(ex,y+.47,ez,.04,.16,.05,ang,fur,6);m.ellipsoid(ex,y+.47,ez+.016,.021,.12,.025,ang,[.80,.58,.48],5);let [ix,iz]=off(k*.10,.24);m.orb(ix,y+.27,iz,.022,.044,dark,5);}let [tx,tz]=off(0,-.23);m.orb(tx,y+.12,tz,.08,.12,[.85,.80,.67],6);return;}
+ if(kind==="deer"){let fur=variant>.5?[.66,.36,.16]:[.53,.31,.16],pace=a.moving?Math.sin(t*8+x)*.07:0;for(let u of [-1,1])for(let w of [-1,1]){let [xx,zz]=off(u*.115,w*.23+u*w*pace);m.box(xx,y,zz,.049,.46,.055,[.35,.28,.21],ang);m.box(xx,y,zz,.07,.07,.085,dark,ang);}
+   m.ellipsoid(x,y+.48,z,.19,.24,.40,ang,fur,9);let [nx,nz]=off(0,.29);m.ellipsoid(nx,y+.68,nz,.115,.25,.15,ang,fur,7);let [xx,zz]=off(0,.40);m.ellipsoid(xx,y+.88,zz,.13,.13,.17,ang,[.65,.45,.30],7);for(let k of [-1,1]){let [ex,ez]=off(k*.14,.42);m.ellipsoid(ex,y+.96,ez,.10,.035,.065,ang,[.74,.54,.36],6);let [ax,az]=off(k*.075,.31);if(variant>.43){m.box(ax,y+.96,az,.025,.17,.027,[.59,.48,.34],ang);m.box(ax+k*.045*cs,y+1.07,az-k*.045*sn,.10,.025,.025,[.59,.48,.34],ang);}
+ let [ix,iz]=off(k*.10,.476);m.orb(ix,y+.89,iz,.019,.038,dark,5);
+ if(variant<=.43)for(let j=0;j<3;j++){let [sx,sz]=off(k*.163,j*.113-.16);m.orb(sx,y+.55,sz,.03,.053,[.92,.8,.58],5);}}return;}
  if(kind==="gull"){let altitude=(a.mode==="Watching fish"?1.05:2.1)+.30*Math.sin(t*.8+x);y=Math.max(y,.08)+altitude;let [fx,fz]=off(0,.21),[tx,tz]=off(0,-.28),body=[.94,.93,.85],gray=[.67,.73,.74],flap=.19+.26*Math.sin(t*7+x);m.ellipsoid(x,y,z,.09,.09,.25,ang,body,7);m.orb(fx,y-.025,fz,.085,.16,body,7);let [bx,bz]=off(0,.33);m.tri([fx,y+.02,fz],[bx,y+.02,bz],[fx,y-.035,fz],[.84,.56,.16]);for(let k of [-1,1]){let [wx,wz]=off(k*.43,-.04),[ix,iz]=off(k*.23,.09),[ex,ez]=off(k*.65,-.14);m.tri([x,y,z],[wx,y+flap,wz],[ix,y+.03,iz],gray);m.tri([wx,y+flap,wz],[ex,y+flap*.65,ez],[ix,y+.03,iz],dark);m.tri([x,y,z],[tx,y-.01,tz],[wx,y+flap,wz],body);}return;}
  if(kind==="butterfly"){y+=.44+.15*Math.sin(t*5+x);let wing=.10*Math.sin(t*13);for(let k of [-1,1]){let [wx,wz]=off(k*.16,0),[fx,fz]=off(k*.075,.08);m.tri([x,y,z],[wx,y+Math.abs(wing),wz],[fx,y+.02,fz],x>0?[.91,.69,.28]:[.87,.79,.51]);}return;}
  if(kind==="fish"){for(let i=0;i<5;i++){let [xx,zz]=off(((i%3)-1)*.22,Math.floor(i/3)*.30-.28);if(T.sample(h,xx,zz)>=1)continue;let w=.06*Math.sin(t*5+i),[fx,fz]=[xx+sn*.17,zz+cs*.17],tx=xx-sn*.14,tz=zz-cs*.14,col=[.16,.35,.37];m.tri([fx,.032,fz],[xx+cs*.067,.035,zz-sn*.067],[tx,.03,tz],col);m.tri([fx,.032,fz],[tx,.03,tz],[xx-cs*.067,.035,zz+sn*.067],[.30,.51,.49]);m.tri([tx,.03,tz],[tx-sn*.1+cs*(.065+w),.03,tz-cs*.1-sn*.065],[tx-sn*.1-cs*(.065-w),.03,tz-cs*.1+sn*.065],col);}return;}
