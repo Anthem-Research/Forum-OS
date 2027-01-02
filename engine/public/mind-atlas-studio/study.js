@@ -72,7 +72,7 @@ function headland(m,scene,recipe){
   D.instance(walker,-.46,-.82*.193,.507,.193,1.9));
 }
 function render(r,canvas,ctx,angle){
- const W=canvas.width=Math.min(900,Math.ceil(canvas.clientWidth*1.65)),H=canvas.height=Math.ceil(W*canvas.clientHeight/canvas.clientWidth);
+ const W=canvas.width=Math.min(900,Math.max(300,Math.ceil(canvas.clientWidth*1.65))),H=canvas.height=Math.ceil(W*canvas.clientHeight/canvas.clientWidth);
  if(!W||!H)return;
  const rng=Botany.random(123),m=D.meshBuilder();
  const k=r.kind,sea=["fish","dock","boat","seal","sea","island"].includes(k);
@@ -149,7 +149,7 @@ function render(r,canvas,ctx,angle){
   }
  }
  for(let k=0;k<W*H;k++){
-  const noise=16*(rng()-.5),edge=depth[k]>-9&&[1,-1,W,-W].some(j=>depth[k]-depth[k+j]>.026);
+  const noise=16*(rng()-.5),edge=depth[k]>-9&&[1,-1,W,-W].some(j=>depth[k]-depth[k+j]>Math.max(.026,2.1/scale));
   for(let j=0;j<3;j++)pix[k*4+j]=noise+(depth[k]<-9?[242,241,235][j]:edge?[37,42,41][j]:pix[k*4+j]*light[k]+[4,46,112][j]*(1-light[k]));
   pix[k*4+3]=255;
  }

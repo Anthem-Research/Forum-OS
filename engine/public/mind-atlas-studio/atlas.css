@@ -85,11 +85,10 @@ button,select,input{accent-color:var(--accent);touch-action:manipulation}
  .lab #library{scroll-margin-top:12px}
 }
 @media(max-height:540px){.lab figure{position:relative;top:auto}.lab figure canvas{height:auto}}
-/* Reserve a light margin for the title when a dark coast slides underneath. */
-#stage.playing .brand:before{content:"";position:absolute;pointer-events:none;left:-32px;top:-29px;width:340px;height:125px;background:radial-gradient(ellipse at 20% 34%,#fbf9ecf5 0%,#fbf9eccc 34%,transparent 69%);z-index:-1}
-#stage.playing .brand{position:relative;isolation:isolate}
-#stage.playing :is(.brand h1,#life-count){color:#142826;text-shadow:0 1px 2px #fffcf0}
+/* The wash sits behind the heading and interactive population count. */
+#stage::before{content:"";position:absolute;z-index:1;top:0;left:0;pointer-events:none;width:min(450px,100vw);height:154px;background:radial-gradient(ellipse at 12% 5%,#f8f7edfa 0%,#f8f7eddb 32%,transparent 69%)}
+#stage :is(.brand h1,#life-count){color:#142826;text-shadow:0 1px 2px #fffcf0}
 @media(max-width:620px){
- #stage.playing .brand{position:absolute}
- #stage.playing .brand:before{width:min(330px,95vw);top:-18px;height:103px}
+ #stage.playing::before{height:195px;background:radial-gradient(ellipse at 9% 43%,#f8f7edee 0%,#f8f7edcf 32%,transparent 72%)}
+ #stage:not(.playing)::before{display:none}
 }
