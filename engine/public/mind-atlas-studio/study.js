@@ -2,7 +2,76 @@
 "use strict";
 const $=id=>document.getElementById(id),P=Patterns,D=WorldDesign,canvas=document.querySelector("canvas"),ctx=canvas.getContext("2d");
 let r={...P.generate(480),kind:"house",paint:1,form:0,detail:70},angle=.64,frame;
-function render(){
+// A cut through a tidal shelf. All geometry, including the waterline, turns with the plot.
+function headland(m,scene,recipe){
+ const rand=Botany.random(351),bank=x=>.728-.405*x+.105*Math.sin(5*x)+.026*Math.sin(17*x);
+ const grass=[.745,.745,.498],sand=[.877,.795,.626],rock=[.60,.57,.477],water=[.33,.588,.606];
+ m.box(0,-.41,0,2.25,.235,2.25,[.775,.756,.70]);
+ const N=54;
+ let last;
+ for(let i=0;i<N;i++){
+  const x=-1.125+2.25*i/N,u=x+2.25/N;
+  function cut(a){
+   const b=Math.min(1.116,bank(a)),d=Math.min(1.12,b+.032+rand()*.05),e=Math.min(1.122,d+.08+rand()*.08);
+   return [[a,0,-1.125],[a,0,b],[a,-.108,d],[a,-.172,e],[a,-.172,1.125]];
+  }
+  const a=last||cut(x),b=cut(u);last=b;
+  for(let j=0;j<4;j++){
+   const shade=.80+rand()*.25,col=[grass,rock.map(n=>n*shade),sand,water][j];
+   m.quad(a[j],a[j+1],b[j+1],b[j],col,j===1?[0,.23,.97]:[0,1,0]);
+   if(j&&rand()>.19)m.line(a[j],b[j]);
+   if(!i||i===N-1){
+    const c=i?b:a;
+    m.quad(c[j],c[j+1],[c[j][0],-.176,c[j+1][2]],[c[j][0],-.176,c[j][2]],[.695,.664,.594]);
+   }
+  }
+  m.quad(a[0],b[0],[u,-.176,-1.125],[x,-.176,-1.125],rock);
+  m.quad(a[4],b[4],[u,-.176,1.125],[x,-.176,1.125],water);
+ }
+ function stone(x,y,z,r){
+  const crown=[],base=[],a=rand()*3,h=(.38+rand()*.61)*r;
+  for(let j=0;j<7;j++){
+   const t=j*Math.PI*2/7+a,u=Math.cos(t)*r,w=Math.sin(t)*r*.78;
+   base.push([x+u,y-.018,z+w]);crown.push([x+u*(.4+rand()*.46),y+h*(.73+rand()*.35),z+w*.72]);
+  }
+  for(let j=0;j<7;j++){
+   const k=(j+1)%7;
+   m.quad(base[j],crown[j],crown[k],base[k],rock);
+   m.tri(crown[j],[x,y+h*1.1,z],crown[k],[.76,.712,.618]);m.line(crown[j],crown[k]);
+  }
+ }
+ for(let j=0;j<46;j++){
+  const x=.54+rand()*.50,z=bank(x),r=.02+.127*rand()**2;
+  if(j%2)stone(x,0,z-r-.18*rand(),r);else stone(x,-.17,z+.16+rand()*.23,r);
+ }
+ for(let j=0;j<88;j++){
+  const x=rand()*1.4-.4,z=.58+rand()*.52;
+  if(z>bank(x)+.26)m.line([x,-.17,z],[x+rand()*.08,-.17,z-.018]);
+ }
+ let prev;
+ for(let i=0;i<=44;i++){
+  const t=i/44,x=.07-1.195*t,z=.12+.58*Math.sqrt(t)+.045*Math.sin(t*7),w=.045+.018*rand();
+  const pair=[[x,.003,z-w],[x,.003,z+w]];
+  if(prev){m.quad(...prev,pair[1],pair[0],sand,[0,1,0]);if(rand()<.42)m.line(prev[1],pair[1]);}
+  prev=pair;
+ }
+ for(let i=0;i<380;i++){
+  const x=rand()*2.16-1.08,z=rand()*2.16-1.08;
+  if(z>bank(x)||Math.abs(z-.45)> .1&&Math.sin(x*8-z*4)+Math.cos(z*11)<1.05)continue;
+  for(let j=0;j<3;j++)m.line([x,.004,z],[x+.027*(j-1),.009+rand()*.036,z+.006]);
+ }
+ for(let j=0;j<7;j++){
+  const z=-.99+j*.16;
+  m.box(.74,0,z,.021,.134,.021,[.36,.32,.245]);
+  if(j)for(let h of [.058,.109])m.line([.74,h,z-.16],[.74,h,z]);
+ }
+ const walker=IslandArt.preview({...recipe,kind:"player",paint:0,detail:0,form:1,width:50,height:50,pitch:50});
+ scene.push(D.instance(D.houseTemplate(recipe.seed,{level:3,coast:0,exposure:.25},recipe),.075,0,-.237,.84),
+  D.instance(D.architecturalTree("conifer",3),-.63,0,-.55,.87),
+  D.instance(D.architecturalTree("conifer",1),-.86,0,-.17,.47),
+  D.instance(walker,-.46,-.82*.193,.507,.193,1.9));
+}
+function render(r,canvas,ctx,angle){
  const W=canvas.width=Math.min(900,Math.ceil(canvas.clientWidth*1.65)),H=canvas.height=Math.ceil(W*canvas.clientHeight/canvas.clientWidth);
  if(!W||!H)return;
  const rng=Botany.random(123),m=D.meshBuilder();
@@ -17,9 +86,9 @@ function render(){
    m.quad([x,0,z],[x,0,z+w],[x+w,0,z+w],[x+w,0,z],col);
    if(rng()<(k==="sea"?r.detail*.004:.1))m.line([x,.005,z],[x+.076,.005,z+.018]);
   }
- }else{
+ }else if(k!=="house"){
  m.box(0,-.25,0,2.25,.22,2.25,[.75,.72,.64]);m.box(0,-.03,0,2.25,.03,2.25,[.7,.73,.43]);
- if(k==="house")for(let j=0;j<8;j++)m.box(rng()*.04,.002,.51+j*.08,.25+rng()*.05,.008,.078,[.82,.76,.59]);
+ 
  for(let j=0;j<350;j++){
   const x=rng()*2.19-1.095,z=rng()*2.19-1.095;
   if(Math.abs(x)<.57&&Math.abs(z)<.5||Math.abs(x)<.16&&z>0)continue;
@@ -31,15 +100,15 @@ function render(){
   m.tube([x,0,z],[x,.025+rng()*.09,z],.065,.044,[.74,.7,.56],6);
  }
  }
- const env={level:3,exposure:.2,coast:0};
- const scene=[D.instance(m.out(),0,0,0)];
- if(k==="house")scene.push(D.instance(D.houseTemplate(r.seed,env,r),0,0,0),D.instance(D.botanicalTemplate("conifer",1,false),-.88,0,.23,1.04),D.instance(D.botanicalTemplate("conifer",2,false),-.78,0,.69,.57));
- else if(k==="island"){
+ const scene=[];
+ if(k==="house")headland(m,scene,r);
+ scene.push(D.instance(m.out(),0,0,0));
+ if(k==="island"){
   const land=IslandTerrain.mesh(IslandTerrain.initial(r.seed,r));
   land.l=land.cliff;
   scene.push(D.instance(land,0,.003,0,.055,0,2.3));
- }else if(k!=="sea"){
-  const obj=k==="plant"?D.speciesTemplate(P.specimen(r,"Study")):IslandArt.preview(r);
+ }else if(k!=="sea"&&k!=="house"){
+  const obj=k==="plant"?D.speciesTemplate(r.species||P.specimen(r,"Study")):IslandArt.preview(r);
   const size=({station:.53,mill:.69,camp:.76,market:.86,bakery:.81,sawmill:.84,trade:.77,research:.77,basalt:.74,grove:.81,player:1.25,resident:1.45,hare:1.9,deer:1.16,butterfly:2.7,fish:1.72,seal:1.48,gull:1.4,berries:1.6,spring:1.35})[k]||1;
   let floor=Infinity;for(let i=1;i<obj.p.length;i+=3)floor=Math.min(floor,obj.p[i]);
   scene.push(D.instance(obj,k==="camp"?-.28:0,(k==="gull"||k==="butterfly"?.57:sea?.055:.006)-floor*size,k==="dock"?-.64:0,size));
@@ -47,7 +116,7 @@ function render(){
  const mesh=D.combine(scene);
  const img=ctx.createImageData(W,H),pix=img.data,depth=new Float32Array(W*H).fill(-10),light=new Float32Array(W*H);
  const C=Math.cos(angle),S=Math.sin(angle),scale=Math.min(W/3.6,H/3.04);
- function point(x,y,z){let d=S*x+C*z;return [W*.5+scale*(x*C-z*S),H*.6+scale*(d*.5-y*.866),.866*d+.5*y];}
+ function point(x,y,z){let d=S*x+C*z;return [W*.5+scale*(x*C-z*S),H*(k==="house"?.54:.60)+scale*(d*.5-y*.866),.866*d+.5*y];}
  function tri(a,b,c,col,lum,shadow){
   let u=b[0]-a[0],v=b[1]-a[1],w=c[0]-a[0],t=c[1]-a[1],det=u*t-v*w;
   if(Math.abs(det)<.001)return;
@@ -56,7 +125,7 @@ function render(){
    const p=((x-a[0])*t-(y-a[1])*w)/det,q=((y-a[1])*u-(x-a[0])*v)/det;
    if(p<0||q<0||p+q>1)continue;
    const d=a[2]+p*(b[2]-a[2])+q*(c[2]-a[2]),k=y*W+x;
-   if(shadow){if(depth[k]>-9&&Math.abs(depth[k]-d)<.012)light[k]=.63;continue;}
+   if(shadow){if(depth[k]>-9&&Math.abs(depth[k]-d)<.012)light[k]=.51;continue;}
    if(d<=depth[k])continue;
    depth[k]=d;light[k]=lum;
    for(let j=0;j<3;j++)pix[k*4+j]=col[j]*255;
@@ -66,11 +135,11 @@ function render(){
   const pts=[];
   for(let j=i;j<i+9;j+=3){
    const x=mesh.p[j],y=mesh.p[j+1],z=mesh.p[j+2];
-   pts.push(shadow?point(x-y*.64,0,z-y*.32):point(x,y,z));
+   pts.push(shadow?point(x+y*.98,0,z-y*.50):point(x,y,z));
   }
   if(shadow&&mesh.p[i+1]<.025)continue;
   const n=mesh.n;
-  tri(...pts,mesh.c.subarray(i,i+3),.73+.34*Math.max(0,n[i]*.58+n[i+1]*.78+n[i+2]*.32),shadow);
+  tri(...pts,mesh.c.subarray(i,i+3),.73+.34*Math.max(0,-n[i]*.58+n[i+1]*.78+n[i+2]*.32),shadow);
  }
  for(let i=0;i<mesh.l.length;i+=6){
   let a=point(...mesh.l.subarray(i,i+3)),b=point(...mesh.l.subarray(i+3,i+6)),steps=Math.ceil(Math.hypot(a[0]-b[0],a[1]-b[1]));
@@ -80,13 +149,13 @@ function render(){
   }
  }
  for(let k=0;k<W*H;k++){
-  const noise=12*(rng()-.5),edge=depth[k]>-9&&[1,-1,W,-W].some(j=>depth[k]-depth[k+j]>.026);
-  for(let j=0;j<3;j++)pix[k*4+j]=noise+(depth[k]<-9?[239,237,229][j]:edge?[47,54,46][j]:pix[k*4+j]*light[k]+j*10*(1-light[k]));
+  const noise=16*(rng()-.5),edge=depth[k]>-9&&[1,-1,W,-W].some(j=>depth[k]-depth[k+j]>.026);
+  for(let j=0;j<3;j++)pix[k*4+j]=noise+(depth[k]<-9?[242,241,235][j]:edge?[37,42,41][j]:pix[k*4+j]*light[k]+[4,46,112][j]*(1-light[k]));
   pix[k*4+3]=255;
  }
  ctx.putImageData(img,0,0);
 }
-function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(render);}
+function draw(){cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>render(r,canvas,ctx,angle));}
 let start;
 canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);start=e.clientX;};
 canvas.onpointermove=e=>{if(canvas.hasPointerCapture(e.pointerId)){angle+=(e.clientX-start)*.013;start=e.clientX;draw();}};
@@ -141,7 +210,18 @@ function write(data){
  try{localStorage.setItem(P.key,JSON.stringify(data));list();return true;}
  catch{$("message").textContent="Storage unavailable. Check your browser settings.";list();return false;}
 }
+// Render only visible plates. Discard stale work after a library edit.
+const previews=new IntersectionObserver(entries=>{
+ for(const e of entries)if(e.isIntersecting){
+  const tile=e.target;
+  previews.unobserve(tile);
+  (window.requestIdleCallback||window.setTimeout)(()=>{
+   if(tile.isConnected)render(tile.design,tile,tile.getContext("2d"),.64);
+  });
+ }
+});
 function list(){
+ previews.disconnect();
  const lib=P.read(),box=$("list");box.replaceChildren();let trees=[];
  try{trees=SpeciesLibrary.list(localStorage);}catch{}
  if(!lib.homes.length&&!lib.objects.length&&!trees.length)element(box,"p","Save your first design above.");
@@ -158,6 +238,9 @@ function list(){
    $("message").textContent="Tree variation · keeps the original in your library.";
   });
   else button(row,q.name+" · "+P.names[kind],()=>{r={...q,kind};sync();window.scrollTo(0,0);});
+  const tile=document.createElement("canvas");tile.setAttribute("aria-hidden","true");
+  tile.design=q.id?{kind:"plant",species:q}:{...q,kind};
+  row.firstChild.prepend(tile);previews.observe(tile);
   const label=element(row,"label","Use"),c=element(label,"input","");c.type="checkbox";c.checked=q.id?!lib.exclude.includes(q.id):q.on!==false;
   c.onchange=()=>{if(q.id)lib.exclude=c.checked?lib.exclude.filter(id=>id!==q.id):[...lib.exclude,q.id];else {if(c.checked&&kind==="sea")for(const item of lib.objects)if(item.kind==="sea")item.on=false;q.on=c.checked;}write(lib);};
   button(row,"Remove",()=>{if(!confirm("Remove "+q.name+" from this library?"))return;

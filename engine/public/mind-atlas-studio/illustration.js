@@ -17,14 +17,14 @@ return m.result();}
 // Group small marks on the same contour. Leave open patches between colonies.
 function margin(m,h,biome){
  const basalt=biome==="basalt",pale=biome==="lagoon";
- const tuft=[[.47,.55,.22],[.68,.67,.30],[.37,.50,.28],[.88,.78,.44]];
+ const tuft=[[.43,.49,.258],[.69,.66,.37],[.385,.453,.277],[.86,.789,.55]];
  for(let i=0;i<1850;i++){
   const x=T.hash(i,667)*39-19.5,z=T.hash(i,411)*39-19.5,v=T.sample(h,x,z),k=Math.floor(v);
   if(v<.42)continue;
   const patch=Math.sin(x*.93+z*.27)+Math.cos(z*1.33+x*.37)+.53*Math.sin(x*3.8-z*.83);
   const y=T.height(v),rnd=j=>T.hash(i+55,j+833);
   if(k===0||k===1||k>=4&&patch>1.44){
-   if(patch<.53||k===1&&v>1.26)continue;
+   if(patch<.91||k===1&&v>1.26)continue;
    let radius=(.12+.43*rnd(1))*(basalt?1.3:pale?.66:.92);
    for(let j=0;j<4;j++){
     const a=rnd(20+j)*6.28,r=radius*(1-j*.19),xx=x+Math.cos(a)*j*.22,zz=z+Math.sin(a)*j*.22;
@@ -35,7 +35,7 @@ function margin(m,h,biome){
     m.join(base,rim,stone,true);m.cap(rim,stone.map(c=>c*1.19));
     if(!k&&r>.21)m.line([xx-r*1.2,.019,zz],[xx-r*.78,.023,zz+r*.65]);
    }
-  }else if(k>=2&&patch>.31&&v-k<.84){
+  }else if(k>=2&&patch>.92&&v-k<.84){
    for(let j=0;j<7;j++){
     const xx=x+(rnd(j*3)-.5)*.97,zz=z+(rnd(j*3+1)-.5)*.61;
     const level=T.sample(h,xx,zz);if(Math.floor(level)!==k)continue;
@@ -79,7 +79,7 @@ function groveMesh(h,trees,nodes,registry){
 }
 function detail(h,biome){let m=build(),D=root.WorldDesign;
 margin(m,h,biome);
-for(let i=0;i<900;i++){
+for(let i=0;i<580;i++){
   let x=(T.hash(i,41)*2-1)*H,z=(T.hash(i,91)*2-1)*H,v=T.sample(h,x,z),k=Math.floor(v);
   if(k<1||k>6||Math.abs(v-k)<.07||Math.abs(v-k-1)<.07)continue;
   let y=T.height(v)+.014,angle=T.hash(i,23)*6.28,len=.045+T.hash(i,17)*.15,cluster=Math.sin(x*.81+z*.29)*Math.cos(z*.71-x*.20);
@@ -87,7 +87,7 @@ for(let i=0;i<900;i++){
     if(i%3!==0)continue;
     let r=.075+T.hash(i,13)*.21+(k>=4&&i%17===0?.27:0);if(![[-r,0],[r,0],[0,-r],[0,r]].every(a=>Math.floor(T.sample(h,x+a[0],z+a[1]))===k))continue;
     let a=m.ring(x,y,z,r,5,angle,i),b=m.ring(x+.02,y+.05+r*.29,z-.015,r*.59,5,angle,i),col=D?D.material(k,x,z,true):[.55,.55,.46];m.join(a,b,col,true);m.cap(b,col.map(v=>Math.min(1,v*1.11)));
-  }else if(cluster>.13&&i%3!==0){
+  }else if(cluster>.34&&i%3!==0){
     for(let j=0;j<2+(i%3);j++){let dx=Math.cos(angle+j*2.4)*len,dz=Math.sin(angle+j*2.4)*len;m.line([x,y,z],[x+dx,y+.045,z+dz]);}
     if(i%9===0&&cluster>.18){let r=.043,col=i%2?[.91,.82,.54]:[.92,.89,.75];m.tri([x-r,y+.065,z],[x+r,y+.065,z],[x,y+.12,z+.04],col,[0,1,0]);m.line([x,y,z],[x,y+.08,z]);}
   }

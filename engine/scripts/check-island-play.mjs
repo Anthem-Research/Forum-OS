@@ -181,7 +181,16 @@ try{
     document.querySelector('#list .row:nth-child(2) input').click();
     return Patterns.read().objects.length+SpeciesLibrary.list(localStorage).length+Patterns.read().homes.length;
   })()`),32);
-  await frames(2);await open();await frames(3);
+  await send('Emulation.setDeviceMetricsOverride',{width:390,height:800,deviceScaleFactor:1,mobile:true});
+  await frames(3);
+  assert.equal(await evaluate("document.documentElement.scrollWidth<=innerWidth"),true);
+  await writeFile('artifacts/island-lab-phone.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:92})).data,'base64'));
+  await evaluate("document.querySelector('#library').scrollIntoView()");
+  await pause(900);
+  await writeFile('artifacts/island-library.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:92})).data,'base64'));
+  await open();await frames(3);
+  await writeFile('artifacts/island-phone.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:92})).data,'base64'));
+  assert.equal(await evaluate("document.querySelector('#world').getContext('webgl2').getError()"),0);
   assert.equal(await evaluate("Patterns.pick('station').kind"),'station');
   assert.equal(await evaluate("Patterns.pick('boat').kind"),'boat');
   assert.equal(await evaluate("Patterns.choose({x:2,z:3},0,{},{}).name"),'Lagoon');

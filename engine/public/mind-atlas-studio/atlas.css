@@ -1,0 +1,87 @@
+/* Shared typography, paper, rules, controls and focus treatment. */
+:root{
+ --paper:#f7f6ef;--ink:#1e302e;--muted:#50605a;--accent:#a63f23;
+ --line:#24352d38;--wash:#e7e9df;--rule:1px solid var(--line);
+ --display:Georgia,"Times New Roman",serif;--type:system-ui,sans-serif;
+ --float:0 1px 2px #102a2924,0 7px 19px #0e2c3012;
+}
+:is(button,input,select,a):focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button,select,input{accent-color:var(--accent);touch-action:manipulation}
+#stage .brand h1,#stage .council-head h2,#stage .inspect-head strong,#stage #port-name,.lab h1,.lab h2{
+ font:400 27px/1.07 var(--display);letter-spacing:-.033em;color:var(--ink)
+}
+#stage .brand,#stage.playing #life-info{color:var(--ink);text-shadow:0 1px 3px #fffeea,0 0 8px #fffeea}
+#stage .brand h1{font-size:24px}
+#stage #life-count{font:500 12px/1.4 var(--type);letter-spacing:.004em;min-height:29px}
+#stage header .top{border-radius:5px;box-shadow:var(--float);background:#faf9f1f5;border:1px solid #1f332c21;padding:0 3px}
+#stage header .top button{border-radius:0;color:var(--ink);background:none}
+#stage header .top button svg{width:21px;height:21px;stroke-width:1.55}
+#stage header .top button:active,#stage.zoning header .top #zone-toggle,#stage:not(.playing) header .top #play-edit,
+#stage:has(#council:not([hidden])) header .top #council-toggle,#stage:has(#journal:not([hidden])) header .top #journal-toggle{
+ color:var(--accent);box-shadow:inset 0 -2px var(--accent);background:#a2351809
+}
+#stage #camera #locate{background:var(--paper);color:var(--ink);box-shadow:var(--float)}
+#stage #play-action{width:78px;height:78px;min-height:78px;min-width:78px;border-radius:50%;background:var(--ink);color:var(--paper);border:1px solid #fff9;box-shadow:var(--float);font:600 13px var(--type)}
+#stage #play-action.ready{background:var(--accent)}
+#stage #joystick{background:#faf7e815;border:1px solid #fffde7b0;box-shadow:inset 0 0 0 6px #17322b0d}
+#stage #joystick-knob{background:#faf8ebed;box-shadow:0 1px 4px #1e373044;border:1px solid #1d333138}
+#stage :is(#council,#inspect,#journal,#facility,#chart,#dock),#stage.zoning #dock{background:var(--paper);border-radius:5px;border:var(--rule);box-shadow:var(--float);color:var(--ink)}
+#stage :is(#council,#inspect,#journal,#facility,#chart){border-top:3px solid var(--ink)}
+#stage .civic-resources{margin-top:13px;border-block:var(--rule);padding-block:10px}
+#stage .civic-resources strong{font:400 27px var(--display)}
+#stage .civic-resources small,.lab header b,.lab figure small,#stage .civic-section h3{font:600 10.5px/1.4 var(--type);letter-spacing:.105em;text-transform:uppercase;color:var(--muted)}
+#stage :is(.civic-tabs,.tool-tabs){border-bottom:var(--rule);gap:0}
+#stage :is(.civic-tabs,.tool-tabs) button{border-radius:0;min-height:44px;color:var(--muted);background:none;font-weight:500}
+#stage :is(.civic-tabs,.tool-tabs) button[aria-pressed=true]{color:var(--accent);border-color:var(--accent);font-weight:700}
+#stage :is(#council,#journal,#inspect,#chart,#facility,#dock) button,#stage :is(#goal-arrow,#goal-next,#play-notice){border-radius:4px}
+#stage :is(.civic-row,.territory-row,.inspect-head,.civic-section,#roster label){border-color:var(--line)}
+#stage :is(.civic-row,.territory-row) strong{font-size:14px}
+#stage :is(.civic-row,.territory-row) small,#stage .civic-caption{font-size:12px}
+#stage #civic-policies,#stage #duties{gap:3px}
+#stage #civic-policies button,#stage #duties button{background:var(--wash);color:var(--ink)}
+#stage :is(#civic-policies,#duties,.tools) button[aria-pressed=true],#stage .quick button:first-child{background:var(--ink);color:var(--paper)}
+#stage #open-lab{color:var(--accent);font-weight:650}
+#stage #chart-map{border:var(--rule);border-radius:0}
+#stage #chart-screen{background:#152c2a52}
+#stage #dock input{accent-color:var(--accent)}
+.lab{background:var(--paper);color:var(--ink)}
+.lab main{max-width:1230px}
+.lab header{border-bottom:1px solid var(--ink)}
+.lab header b{font-size:12px;letter-spacing:.2em;color:var(--ink)}
+.lab h1{font-size:36px}
+.lab figure{background:#f2f1eb;border:var(--rule)}
+.lab figure small{color:var(--ink)}
+.lab figcaption{display:flex;align-items:center;gap:6px;font-size:12px}
+.lab button,.lab input[type=text],.lab select{border-radius:3px}
+.lab button[aria-pressed=true],.lab #save{background:var(--ink);color:var(--paper)}
+.lab #new{color:var(--accent);font-weight:600;border:0}
+.lab #kind{font:400 20px var(--display);border:0;border-bottom:var(--rule);padding-inline:0;background:none}
+.lab #forms{gap:0;border-bottom:var(--rule)}
+.lab #forms button{border:0;background:none;color:var(--muted)}
+.lab #forms button[aria-pressed=true]{color:var(--accent);box-shadow:inset 0 -2px var(--accent);font-weight:600}
+.lab #colours button[aria-pressed=true]{outline-color:var(--ink)}
+.lab #controls label{border-top:1px solid #23373317;font-size:13px;min-height:42px}
+.lab input[type=range]{appearance:none;background:transparent;cursor:pointer}
+.lab input[type=range]::-webkit-slider-runnable-track{height:1px;background:#72817a}
+.lab input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:var(--ink);border-radius:50%;margin-top:-7px}
+.lab #where{margin-top:10px}
+.lab #library{border-top-color:var(--ink)}
+.lab #list .row button:first-child{display:flex;align-items:center;gap:14px;font-size:15px}
+.lab #list canvas{width:94px;height:80px;flex:none;cursor:pointer}
+.lab #list .row button:last-child{border:0;color:var(--accent)}
+.lab #list label{min-height:44px}
+.lab #list+footer{margin-top:22px}
+@media(max-width:620px){
+ #stage header .top{max-width:100%;box-sizing:border-box}
+ #stage .brand h1{font-size:22px}
+ #stage.playing #life-info{top:94px}
+ .lab header b{font-size:10px;letter-spacing:.1em}
+ .lab #list canvas{width:55px;height:55px}
+ .lab #list .row button:first-child{font-size:13px;gap:6px;padding-right:0}
+ .lab #list .row button:last-child{padding-inline:4px}
+ .lab h1{font-size:29px}
+ .lab figure{position:sticky;top:0;z-index:2}
+ .lab figure canvas{height:min(32dvh,74vw)}
+ .lab #library{scroll-margin-top:12px}
+}
+@media(max-height:540px){.lab figure{position:relative;top:auto}.lab figure canvas{height:auto}}

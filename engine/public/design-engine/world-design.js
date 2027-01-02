@@ -177,8 +177,31 @@ function botanicalTemplate(form,variant,detail=true,species=null){
 function speciesTemplate(species,detail=true){if(!species||!root.SpeciesLibrary?.valid(species))throw Error("Invalid species design");return botanicalTemplate(species.params.form,0,detail,species);}
 // Original architectural tree silhouettes: a readable branching structure and joined, broad foliage masses.
 const illustratedTrees=new Map();
+// Staggered skirts of needles keep the profile broken even at village scale.
+function pine(variant,detail=true){
+ const id="pine:"+variant+":"+detail;
+ if(illustratedTrees.has(id))return illustratedTrees.get(id);
+ const m=meshBuilder(),rand=B.random(seedOf(id)),lean=(rand()-.5)*.13,H=1.18+rand()*.24;
+ m.tube([0,0,0],[lean,H*.94,0],.032,.006,[.26,.22,.17],6);
+ const layers=detail?8:5;
+ for(let i=0;i<layers;i++){
+  const t=i/layers,y=(.22+t*.72)*H,r=(.29+rand()*.05)*(1-.78*t),n=detail?19:10;
+  const phase=rand()*6,ring=[],peak=[lean*(t+.3),i===layers-1?H:y+.33*(1-.45*t),0];
+  for(let j=0;j<n;j++){
+   const a=phase+j*TAU/n,d=r*(.74+.32*rand()+(j%2)*.14);
+   ring.push([lean*t+d*Math.cos(a),y+(rand()-.6)*r*.28+(j%2)*.032,d*Math.sin(a)]);
+  }
+  for(let j=0;j<n;j++){
+   const a=ring[j],b=ring[(j+1)%n],lit=.77+.26*rand()+t*.19;
+   m.tri(a,peak,b,scale([.225,.333,.26],lit));
+   m.tri(a,b,[lean*t,y+.015,0],[.14,.215,.185]);
+   if(detail&&rand()>.34)m.line(a,b);
+  }
+ }
+ const pine=m.out();illustratedTrees.set(id,pine);return pine;
+}
 function architecturalTree(form,variant,detail=true){
-  if(form==="conifer")return botanicalTemplate(form,variant,detail);
+  if(form==="conifer")return pine(variant,detail);
   const key=form+":"+variant+":"+detail;if(illustratedTrees.has(key))return illustratedTrees.get(key);
   const m=meshBuilder(),rand=B.random(seedOf("ink-tree:"+key)),coast=form==="coastal",colors=palette[form];
   const lean=(rand()-.5)*.18,base=[0,0,0],fork=[lean*.35,.36,0],head=[lean,.64,.01];
@@ -288,7 +311,24 @@ function houseTemplate(id,env,recipe){
       for(const i of [-1,1])m.box(i*.135,base,d/2+.18,.025,.41,.025,palette.timber);
     }
   }
-  const front=d/2+.008, wood=palette.timber, glass=[.24,.40,.42],shutter=paint?paint[3]:coast?[.30,.48,.47]:[.49,.43,.29];
+  // Eaves cast a narrow contact shadow. Dark reveals and pale sills keep openings legible.
+  for(const side of [-1,1]){
+    m.box(0,top-.035,side*f,2*e+.008,.035,.028,[.215,.234,.216]);
+    m.box(side*w*.5,base+.19,0,.068,.026,.26,palette.stone);
+    m.box(side*(w*.5+.029),base+.24,0,.009,.18,.014,palette.mortar);
+    if(q?.form===0){
+      for(const j of [-1,1])m.tube([side*e,top,j*f],[side*e,ridge,0],.018,.018,palette.timber,5);
+      m.box(side*(w*.5+.002),top+.04,0,.012,.091,.087,[.18,.235,.22]);
+      for(let j=0;j<3;j++)m.line([side*(w*.5+.01),top+.06+j*.025,-.04],[side*(w*.5+.01),top+.06+j*.025,.04]);
+    }
+  }
+  m.box(0,base+.36,d*.5+.017,.255,.03,.056,palette.stone);
+  for(let j=-2;j<3;j++)m.line([j*.039,base,d*.5+.023],[j*.039,base+.356,d*.5+.023]);
+  for(let j=0;j<27;j++){
+   const x=(rand()-.5)*w*.94,v=base+.012+rand()*.128;
+   m.line([x,v,d*.5+.002],[x+.015+rand()*.023,v,d*.5+.002]);
+  }
+  const front=d/2+.008, wood=palette.timber, glass=[.135,.236,.25],shutter=paint?paint[3]:coast?[.30,.48,.47]:[.49,.43,.29];
   m.box(0,base,front,.21,.36,.027,wood);m.box(.061,base+.16,front+.02,.019,.024,.016,[.83,.73,.45]);
   for(let x of [-w*.30,w*.30]){
     m.box(x,base+.22,front,.16,.15,.025,glass);m.box(x,base+.21,front+.015,.19,.023,.026,wood);
@@ -342,5 +382,5 @@ function paths(T,h,life){
   return m.out();
 }
 
-root.WorldDesign={version:"0.4.0",palette,landform,material,environment,treeSite,treeForm,meshBuilder,instance,combine,botanicalTemplate,speciesTemplate,forest,houseTemplate,buildings,chooseFacing,siteScore,berryRate,paths};
+root.WorldDesign={version:"0.4.0",palette,landform,material,environment,treeSite,treeForm,meshBuilder,instance,combine,architecturalTree,botanicalTemplate,speciesTemplate,forest,houseTemplate,buildings,chooseFacing,siteScore,berryRate,paths};
 })(globalThis);
