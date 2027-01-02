@@ -5,11 +5,15 @@ const N=81,SIZE=40,STEP=SIZE/(N-1),MAX=6.85,LEVELS=7;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const mix=(a,b,t)=>a+(b-a)*t;
 function hash(x,z){let v=Math.sin(x*127.1+z*311.7)*43758.5453123;return v-Math.floor(v);}
-function initial(seed=0){
+function initial(seed=0,design=null){
+ if(design)seed=design.seed;
+ const spread=design?(design.width-50)*.038:0,relief=design?.55+design.height*.009:1;
+ const rough=design?.45+design.detail*.011:1,aspect=design?[1,1.19,.87][design.form]:1;
+
  const phase=seed?hash(seed,14)*6.283:0;
  const offset=(i,k)=>seed?(hash(seed,i)-.5)*k:0;
- const ridge=offset(7,3),bay=offset(12,4),shelf=offset(18,1.2);
- let h=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){let x=i*STEP-SIZE/2,z=j*STEP-SIZE/2;let a=Math.atan2(z,x),r=Math.hypot(x/1.08,z/.89),edge=13.6+shelf+1.1*Math.sin(a*3+.4+phase)+.8*Math.cos(a*5-1-phase)+.55*Math.sin(a*8+phase);let coast=1.35+(edge-r)*.30;let g=(cx,cz,sx,sz)=>Math.exp(-((x-cx)**2/sx+(z-cz)**2/sz));let high=2.95*g(-4+ridge,-3,40,28)+1.65*g(5,2-ridge,22,30)+.68*g(-3,7,22,15);let inlet=(1.1+Math.abs(bay)*.34)*g(10,6+bay,10,14);h[j*N+i]=clamp(coast+high-inlet+.10*Math.sin(x*.8)*Math.cos(z*.65)+(D?D.landform(x,z):0),-3,MAX);}return h;}
+ const ridge=offset(7,3)+(design?[0,-1,1,-2,2][design.paint]:0),bay=offset(12,4),shelf=offset(18,1.2);
+ let h=new Float32Array(N*N);for(let j=0;j<N;j++)for(let i=0;i<N;i++){let x=i*STEP-SIZE/2,z=j*STEP-SIZE/2;let a=Math.atan2(z,x),r=Math.hypot(x/(1.08*aspect),z*aspect/.89),edge=13.6+spread+shelf+rough*(1.1*Math.sin(a*3+.4+phase)+.8*Math.cos(a*5-1-phase)+.55*Math.sin(a*8+phase));let coast=1.35+(edge-r)*.30;let g=(cx,cz,sx,sz)=>Math.exp(-((x-cx)**2/sx+(z-cz)**2/sz));let high=2.95*g(-4+ridge,-3,40,28)+1.65*g(5,2-ridge,22,30)+.68*g(-3,7,22,15);let inlet=(1.1+Math.abs(bay)*.34)*g(10,6+bay,10,14);h[j*N+i]=clamp(coast+high*relief-inlet*(design?.3+design.pitch*.014:1)+.10*Math.sin(x*.8)*Math.cos(z*.65)+(D?D.landform(x,z):0),-3,MAX);}return h;}
 function sample(h,x,z){let a=clamp((x+SIZE/2)/STEP,0,N-1.00001),b=clamp((z+SIZE/2)/STEP,0,N-1.00001),i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j;let A=h[j*N+i],B=h[j*N+i+1],C=h[(j+1)*N+i],D=h[(j+1)*N+i+1];return u+v<=1?A+(B-A)*u+(C-A)*v:D+(C-D)*(1-u)+(B-D)*(1-v);}
 // Preserve terrace elevations and navigation levels. Round the highland risers into walkable rock slopes.
 const RAMP=.48;

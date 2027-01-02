@@ -20,7 +20,7 @@ function lifeOptions(){let d=E.byId(atlas.active);return d?{expedition:true,land
 function useWorld(w,id){heights=new Float32Array(w.h);trees=w.trees.map(t=>t.slice());speciesRegistry=S?S.merge(w.species,[...localSpecies(),...atlas.rewards()]):Object.create(null);selectedSpecies="";fieldSites=id===E.HOME?[]:w.sites;life=globalThis.IslandLife.create(lifeBridge,w.life,id===E.HOME?{}:{expedition:true,landing:w.landing,settlement:foreignSettlement(id)});}
 if(atlas.active!==E.HOME){if(loadedHome)homeSave=loadedHome;startHomeSimulation();homeStrategy()?.contact(atlas.active);useWorld(atlas.world(atlas.active),atlas.active);}else if(S)speciesRegistry=S.merge(Object.values(speciesRegistry),atlas.rewards());
 function state(){return {h:heights.slice(),trees:trees.map(p=>p.slice()),life:life.serialize()};}function restore(s){clearMotion();heights=s.h.slice();trees=s.trees.map(p=>p.slice());life=globalThis.IslandLife.create(lifeBridge,s.life,lifeOptions());life.paused=$("pause").getAttribute("aria-pressed")==="true";selected=null;hideInspect();hideFacility();dirty=true;lifeDirty=true;fieldDirty=true;schedule();}function snapshot(){undo.push(state());if(undo.length>24)undo.shift();redo=[];buttons();}function buttons(){$("undo").disabled=!undo.length;$("redo").disabled=!redo.length;}function save(){try{let current=packWorld();if(atlas.active===E.HOME)homeSave=current;else {atlas.remember(atlas.active,current);if(homeSimulation)homeSave.life=homeSimulation.serialize();}localStorage.setItem(key,JSON.stringify({...homeSave,atlas:atlas.serialize(),passage}));$("status").textContent="Saved on this device";return true;}catch(e){$("status").textContent="Local save unavailable";return false;}}function schedule(){$("status").textContent="Editing island";clearTimeout(saveTimer);saveTimer=setTimeout(save,450);}
-$("undo").onclick=()=>{if(!undo.length)return;redo.push(state());restore(undo.pop());buttons();};$("redo").onclick=()=>{if(!redo.length)return;undo.push(state());restore(redo.pop());buttons();};$("reset").onclick=()=>{if(atlas.active!==E.HOME)return;if(!confirm("Create a fresh island? You can undo this action."))return;snapshot();seed=1+Math.floor(Math.random()*1000000);heights=T.initial(seed);grove();life=globalThis.IslandLife.create(lifeBridge);life.paused=$("pause").getAttribute("aria-pressed")==="true";selected=null;hideInspect();dirty=true;lifeDirty=true;schedule();};buttons();
+$("undo").onclick=()=>{if(!undo.length)return;redo.push(state());restore(undo.pop());buttons();};$("redo").onclick=()=>{if(!redo.length)return;undo.push(state());restore(redo.pop());buttons();};$("reset").onclick=()=>{if(atlas.active!==E.HOME)return;if(!confirm("Create a fresh island? You can undo this action."))return;snapshot();seed=1+Math.floor(Math.random()*1000000);heights=T.initial(seed,globalThis.Patterns?.pick("island",seed));grove();life=globalThis.IslandLife.create(lifeBridge);life.paused=$("pause").getAttribute("aria-pressed")==="true";selected=null;hideInspect();dirty=true;lifeDirty=true;schedule();};buttons();
 function shader(type,s){let a=gl.createShader(type);gl.shaderSource(a,s);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a;}
 function program(v,f){let p=gl.createProgram(),a=shader(gl.VERTEX_SHADER,v),b=shader(gl.FRAGMENT_SHADER,f);gl.attachShader(p,a);gl.attachShader(p,b);gl.linkProgram(p);gl.deleteShader(a);gl.deleteShader(b);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));return p;}
 const vertex="#version 300 es\nprecision highp float;layout(location=0)in vec3 pos;layout(location=1)in vec3 norm;layout(location=2)in vec3 col;uniform vec3 center,right,up,forward;uniform vec2 span;out vec3 vpos,vnorm,vcol;void main(){vec3 q=pos-center;gl_Position=vec4(dot(q,right)/span.x,dot(q,up)/span.y,dot(q,forward)/100.0,1.0);vpos=pos;vnorm=norm;vcol=col;}";
@@ -63,8 +63,9 @@ void main(){
    float bed=mix(-3.,texture(heightMap,uv).r*9.85-3.,inside);
    float wash=noise(p*.61)+.37*noise(p*1.83)-.685;
    float shoal=bed+.21*wash;
-   vec3 sea=mix(vec3(.135,.40,.47),vec3(.195,.585,.60),smoothstep(-2.6,.23,shoal));
-   sea=mix(sea,vec3(.40,.76,.70),smoothstep(-.13,.52,shoal));
+   ${(()=>{const r=globalThis.Patterns?.pick("sea");if(!r)return "vec3 sea=mix(vec3(.135,.40,.47),vec3(.195,.585,.60),smoothstep(-2.6,.23,shoal));    sea=mix(sea,vec3(.40,.76,.70),smoothstep(-.13,.52,shoal));";
+ const [a,b]=Patterns.ocean(r),vec=c=>"vec3("+c.map(v=>v.toFixed(4)).join(",")+")";
+ return "vec3 sea=mix("+vec(a)+","+vec(b)+",smoothstep(-"+(.8+r.pitch*.035).toFixed(3)+",.52,shoal));sea+=wash*"+(.001+r.detail*.001).toFixed(4)+";";})()}
    sea=mix(sea,vec3(.78,.86,.69),smoothstep(.55,1.,shoal));
    sea+=wash*.045;
    float surf=bed+.051*sin(p.x*2.3+p.y*1.6-time*.87)+.085*wash;
@@ -359,7 +360,8 @@ function sailFrame(dt){
  ctx.save();ctx.translate(px(p.x),py(p.y));ctx.rotate(p.heading);
  if(moving){ctx.strokeStyle="#f8f7e4";for(let side of [-1,1])line(-8,side*4,-32,side*(10+Math.sin(waterTime*5)));}
  function shape(points,col){ctx.beginPath();for(let q of points)ctx.lineTo(...q);ctx.closePath();ctx.fillStyle=col;ctx.fill();ctx.strokeStyle="#324d49";ctx.stroke();}
- shape([[-14,-6],[5,-6],[18,0],[5,6],[-14,6]],"#ac6c42");shape([[7,0],[-9,-15],[-10,2]],"#fff6db");shape([[13,0],[1,7],[1,0]],"#dc5934");ctx.restore();
+ const sail=globalThis.Patterns?.pick("boat"),cloth=sail&&Patterns.paints[sail.paint].slice(1).map(c=>"rgb("+c.map(v=>Math.round(v*255)).join(",")+")");
+ shape([[-14,-6],[5,-6],[18,0],[5,6],[-14,6]],cloth?.[1]||"#ac6c42");shape([[7,0],[-9,-15],[-10,2]],"#fff6db");shape([[13,0],[1,7],[1,0]],cloth?.[2]||"#dc5934");ctx.restore();
  $("port-range").textContent=Math.ceil(100*Math.hypot(p.x-c.x,p.y-c.y))+" m  ·  "+(moving?"Under sail":"Tap the water to steer");
 }
 

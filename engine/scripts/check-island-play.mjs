@@ -170,7 +170,20 @@ try{
     document.querySelector('#save').click();
     return Patterns.read().homes[0].form;
   })()`),2);
+  assert.equal(await evaluate(`(()=>{
+    const kind=document.querySelector('#kind');
+    for(const id of Object.keys(Patterns.names)){
+     if(id==='house')continue;
+     kind.value=id;kind.onchange();document.querySelector('#save').click();
+    }
+    const box=document.querySelector('#list .row:nth-child(2) input');
+    box.click();Patterns.reload();if(Patterns.pick("station"))return -1;
+    document.querySelector('#list .row:nth-child(2) input').click();
+    return Patterns.read().objects.length+SpeciesLibrary.list(localStorage).length+Patterns.read().homes.length;
+  })()`),32);
   await frames(2);await open();await frames(3);
+  assert.equal(await evaluate("Patterns.pick('station').kind"),'station');
+  assert.equal(await evaluate("Patterns.pick('boat').kind"),'boat');
   assert.equal(await evaluate("Patterns.choose({x:2,z:3},0,{},{}).name"),'Lagoon');
   assert.deepEqual(errors,[]);
   console.log('PASS Classic: portrait touch, release, save, time selection and landscape Journal.');
