@@ -41,7 +41,7 @@ function create(life,bridge,saved,room,settle){
  }
  regroup();
  for(const p of Array.isArray(saved?.plans)?saved.plans.slice(0,8):[]){
-  if(p&&at(p.x,p.z)===p.type&&Object.hasOwn(types,p.type)&&live(p)&&(p.kind==="home"||Object.hasOwn(names,p.kind)))plans.push({...p,done:p.done===1?1:0});
+  if(p&&at(p.x,p.z)===p.type&&Object.hasOwn(types,p.type)&&live(p)&&(p.kind==="home"||Object.hasOwn(names,p.kind)))plans.push({...p,done:Number.isInteger(p.done)?Math.max(0,Math.min(5,p.done)):0});
  }
  function paint(type,x,z,radius){
   if(type!=="clear"&&!Object.hasOwn(types,type))return false;
@@ -138,7 +138,7 @@ function create(life,bridge,saved,room,settle){
   if(plans.length>=8){r.note="Builders are busy";return;}
   let kind="home";
   if(r.type==="housing"){
-   if(life.agents.length>=12){r.note="All 12 residents have arrived";return;}
+   if(life.agents.length>=6){r.note="Six residents · improve their homes";return;}
    if(life.agents.some(a=>!a.home)){r.note="First families are building";return;}
    if(!s.canSettle()){r.note="Need 2 timber, 1 stone and food for a new family";return;}
   }
@@ -197,13 +197,14 @@ function create(life,bridge,saved,room,settle){
  }
  function job(a){
   if(!plans.length||life.strategy.job(a.id)!=="auto")return null;
-  const available=plans.filter(p=>!life.agents.some(b=>b.goal?.kind==="zone"&&dist(b.goal,p)<.2));
+  const available=plans.filter(p=>!(p.next>life.clock)&&!life.agents.some(b=>b.goal?.kind==="zone"&&dist(b.goal,p)<.2));
   return available.map(p=>({kind:"zone",x:p.x,z:p.z}));
  }
  function work(g){
   const b=plans.find(q=>dist(g,q)<.1);
-  if(!b)return;
-  if(!b.done){if(!transplant(b)){plans=plans.filter(q=>q!==b);return;}b.done=1;life.mark();return;}
+  if(!b||b.next>life.clock)return;
+  if(!b.done){if(!transplant(b)){plans=plans.filter(q=>q!==b);return;}b.done=1;b.next=life.clock+7;life.mark();return;}
+  if(b.done<4){b.done++;b.next=life.clock+7;life.mark();return;}
   plans=plans.filter(q=>q!==b);
   if(at(b.x,b.z)!==b.type||!live(b))return;
   if(b.kind==="home"){if(room(b)&&life.strategy.canSettle()&&settle(b))life.strategy.paySettlement();}

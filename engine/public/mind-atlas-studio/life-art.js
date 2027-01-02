@@ -80,6 +80,9 @@ function districtArt(m,life,h){
    m.box(p.x+i*.57,y,p.z+j*.48,.068,p.done?.9:.35,.068,wood);
    if(p.done)m.box(p.x,y+.74,p.z+j*.48,1.28,.076,.087,wood);
   }
+  if(p.done>=2)m.box(p.x,y+.13,p.z,1.05,.2,.89,[.72,.68,.62]);
+  if(p.done>=3)for(let i of [-1,1])m.box(p.x+.55*i,y+.72,p.z,.08,.09,1.05,wood);
+  if(p.done>=4)m.box(p.x,y+.84,p.z,1.2,.04,.74,[.36,.48,.49]);
   for(let j=0;j<4;j++)m.box(p.x,y+.06+j*.055,p.z+.26,.85,.047,.15,wood);
  }
  let blooms=0;
@@ -150,11 +153,51 @@ m.begin();if(s.kind==="mill"&&life.works.active(s)){
   }
   if(s.kind!=="dock")m.finish(s.kind,s,y);
 }}
+function siteArt(m,b,y){
+ const x=b.x,z=b.z,step=b.frame.step,oak=[.50,.33,.185],beam=[.689,.502,.307],stone=[.687,.641,.546],lime=[.91,.87,.75];
+ const box=(a,h,c,w,H,d,col)=>m.box(x+a,y+h,z+c,w,H,d,col);
+ box(0,0,0,1.23,.025,1.05,[.69,.585,.435]);
+ for(const i of [-1,1]){
+  for(const j of [-1,1]){
+   box(i*.55,0,j*.45,.052,step>=2?.8:.25,.052,oak);
+   box(i*.55,.17,j*.45,.055,.045,.055,[.79,.3,.155]);
+  }
+  box(0,.115,i*.45,1.1,.012,.012,lime);
+  box(i*.55,.115,0,.012,.012,.9,lime);
+  if(step>=1)for(let j=0;j<6;j++){
+   box(i*.51,.03,j*.15-.37,.128,.12,.143,stone);
+   box(j*.18-.45,.03,i*.43,.172,.125,.115,stone);
+  }
+  if(step>=2){
+   box(0,.76,i*.45,1.18,.07,.071,beam);box(i*.55,.76,0,.07,.069,.91,beam);
+   for(let j=-1;j<=1;j++)box(i*.54,.12,j*.23,.036,.64,.048,beam);
+  }
+  if(step>=3)for(let j=-2;j<=2;j++){
+   let a=[x+j*.26,y+1.16,z],c=[x+j*.26,y+.76,z+i*.52];
+   m.quad(a,c,[c[0]+.048,c[1],c[2]],[a[0]+.048,a[1],a[2]],oak);
+  }
+  if(step>=4)for(let j=0;j<8;j++){
+   const h=.15+j*.075;
+   box(i*.53,h,0,.053,.071,.88,lime);
+   for(let k of [-1,1])box(k*.345,h,i*.442,.38,.071,.043,lime);
+  }
+  if(step>=5){
+   const end=i===1&&step===5?.06:.61;
+   m.quad([x-.61,y+1.17,z],[x-.61,y+.745,z+i*.55],[x+end,y+.745,z+i*.55],[x+end,y+1.17,z],[.27,.37,.39]);
+  }
+ }
+ for(let j=0;j<5;j++)box(.12,.03+j*.046,.66,.78-j*.045,.04,.108,beam);
+ if(step>=3){
+  for(const i of [-1,1])box(.59+i*.092,0,.51,.021,1.02,.023,oak);
+  for(let j=1;j<=8;j++)box(.59,j*.11,.516,.206,.018,.024,beam);
+ }
+}
 function scenery(life,h,editing=false){let m=meshBuilder(),designInk=null;
 if(D){
   const ink=[];
   const stats=life.strategy?.status?.()||{};
   for(const [i,b] of life.houses.entries()){
+   if(b.frame){if(life.flat(b.x,b.z,.65))siteArt(m,b,T.height(T.sample(h,b.x,b.z)));continue;}
    const recipe=root.Patterns?.choose(b,i,D.environment(T,h,b.x,b.z,life.nodes),stats);
    const home=D.buildings(T,h,[{...b,recipe}],life.nodes,(x,z,r)=>life.flat(x,z,r));
    const tiles=[[.68,.30,.18],[.30,.40,.43],[.54,.30,.21],[.68,.41,.24],[.37,.48,.46]];
@@ -174,7 +217,7 @@ if(D){
 }else for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),wall=[.82,.77,.61],roof=[.64,.32,.20];m.box(x,y,z,1.08,.61,.88,wall);let a=[x-.64,y+.6,z-.54],c=[x+.64,y+.6,z-.54],d=[x-.64,y+.6,z+.54],e=[x+.64,y+.6,z+.54],f=[x-.64,y+1.0,z],g=[x+.64,y+1.0,z];m.quad(a,f,g,c,roof);m.quad(f,d,e,g,roof);m.tri(a,d,f,wall);m.tri(c,g,e,wall);m.box(x,y,z+.447,.23,.39,.035,[.35,.31,.25]);m.box(x-.32,y+.30,z+.45,.18,.14,.035,[.39,.49,.48]);m.box(x+.36,y+.78,z-.20,.17,.35,.18,[.69,.65,.56]);m.box(x+.36,y+1.12,z-.20,.22,.06,.23,[.53,.44,.36]);m.box(x+.31,y+.28,z+.45,.18,.18,.035,[.34,.44,.43]);m.box(x+.31,y+.28,z+.474,.025,.18,.012,[.73,.65,.49]);m.box(x+.31,y+.36,z+.475,.18,.025,.012,[.73,.65,.49]);for(let i=0;i<6;i++){let zz=-.45+i*.18,yy=y+1.006-Math.abs(zz)*.74;m.box(x,yy, z+zz,1.29,.018,.023,[.47,.26,.18]);}m.box(x,y-.01,z+.56,.31,.045,.24,[.60,.58,.48]);}
 const market=life.strategy?.market?.();
 for(const b of life.houses){
- if(!life.strategy||!life.flat(b.x,b.z,.65))continue;
+ if(b.frame||!life.strategy||!life.flat(b.x,b.z,.65))continue;
  const x=b.x,z=b.z,y=T.height(T.sample(h,x,z)),wood=[.39,.25,.15],oak=[.74,.54,.31];
  const colour=({school:[.17,.42,.52],forge:[.66,.23,.13],orchard:[.37,.56,.24]})[b.trade]||oak;
  const angle=(b.facing||0)*Math.PI/2;
@@ -197,6 +240,19 @@ for(const b of life.houses){
   box(-.29,.65+rise,-.15,.15,.63,.15,brick);box(-.29,1.25+rise,-.15,.2,.06,.2,wood);
  }else if(family===3){
   for(const side of [-1,1]){box(.55*side,.07,.24,.15,.19,.42,wood);box(.55*side,.26,.24,.14,.07,.38,[.36,.51,.22]);}
+ }
+ if(b.jar){
+  const [u,v,w]=point(.57,0,.28);
+  m.cone(u,v,w,.11,.21,.145,brick,10);m.cone(u,v+.21,w,.145,.065,.084,brick,10);
+  m.cone(u,v+.276,w,.066,.005,.066,b.full?[.32,.63,.69]:wood,10);
+ }
+ if(b.lamp){box(.20,.37,.52,.07,.116,.077,[1,.69,.19]);box(.2,.49,.52,.093,.026,.095,wood);}
+ if(b.bed){
+  box(-.63,0,.58,.31,.115,.53,wood);
+  for(let j=0;j<6;j++){
+   const [u,v,w]=point(-.7+j%2*.121,.115,.41+Math.floor(j/2)*.16);
+   m.orb(u,v,w,.082,b.ripe?.245:b.watered?.159:.089,b.ripe?[.65,.68,.22]:[.35,.49,.21],6);
+  }
  }
  if(b.planned){
   const plaster=family%2?[.86,.74,.52]:[.74,.81,.72];
@@ -348,7 +404,7 @@ function adventureArt(m,life,h){
  if(a.pet&&life.dry(a.pet.x,a.pet.z))wildlife(m,{...a.pet,kind:"hare"},life,h);
  if(a.camp&&life.dry(a.camp.x,a.camp.z)){m.begin();let {x,z}=a.camp,y=T.height(T.sample(h,x,z)),roof=[.72,.54,.32],e=[x-.6,y,z-.48],f=[x+.6,y,z-.48],g=[x-.6,y,z+.48],j=[x+.6,y,z+.48],k=[x,y+.95,z-.48],l=[x,y+.95,z+.48];m.quad(e,k,l,g,roof);m.quad(k,f,j,l,[.86,.70,.45]);m.tri(e,f,k,[.92,.86,.73]);m.tri(g,l,j,[.53,.36,.22]);for(let i=0;i<8;i++){let t=i*Math.PI/4;m.orb(x+1+Math.cos(t)*.25,y,z+Math.sin(t)*.25,.09,.10,[.52,.53,.48],6);}if(!a.weather.rain){m.cone(x+1,y+.04,z,.16,.27+Math.sin(life.clock*10)*.07,0,[.93,.42,.13],7);}m.finish("camp",a.camp,y);}
  // Chimney wisps indicate inhabited houses, rather than decorative buildings.
- if(!a.weather.rain)for(let b of life.houses){if(!life.flat(b.x,b.z,.65))continue;let y=T.height(T.sample(h,b.x,b.z));for(let i=0;i<3;i++){let f=(life.clock*.28+i/3)%1;m.ellipsoid(b.x+.28+f*.34,y+(b.loft?1.72:1.2)+f*.72,b.z-.16+f*.12,.06+f*.09,.07+f*.07,.06+f*.09,0,[.73+f*.12,.76+f*.10,.74+f*.09],6);}}
+ if(!a.weather.rain)for(let b of life.houses){if(b.frame||!life.flat(b.x,b.z,.65))continue;let y=T.height(T.sample(h,b.x,b.z));for(let i=0;i<3;i++){let f=(life.clock*.28+i/3)%1;m.ellipsoid(b.x+.28+f*.34,y+(b.loft?1.72:1.2)+f*.72,b.z-.16+f*.12,.06+f*.09,.07+f*.07,.06+f*.09,0,[.73+f*.12,.76+f*.10,.74+f*.09],6);}}
 }
 // Expedition objects are formed from the same low-poly geometry vocabulary.
 function fieldSites(sites,h,notes=[],outpost=null){let m=meshBuilder();for(let s of sites){let v=T.sample(h,s.x,s.z);if(v<1)continue;let x=s.x,z=s.z,y=T.height(v),stone=[.48,.47,.42],wood=[.60,.45,.29],cream=[.91,.87,.70],done=notes.some(n=>n.id===s.id);

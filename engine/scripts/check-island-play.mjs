@@ -155,6 +155,16 @@ try{
   await send('Input.dispatchMouseEvent',{type:'mouseWheel',x:500,y:350,deltaX:0,deltaY:-600});
   await frames(3);
   await writeFile('artifacts/island-village.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:93})).data,'base64'));
+  await evaluate("document.querySelector('#life-count').click()");
+  await frames(2);
+  assert.equal(await evaluate(`(()=>{
+   const enter=Array.from(document.querySelectorAll('#civic-pane-homes button')).find(b=>b.textContent==='Look inside');
+   enter?.click();
+   return !!document.querySelector('#cutaway[open] canvas');
+  })()`),true);
+  await frames(2);
+  await writeFile('artifacts/island-room.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:93})).data,'base64'));
+  await evaluate("document.querySelector('#cutaway').close()");
   assert.deepEqual(errors,[]);
   await send('Page.navigate',{url:new URL('lab.html',url).href});
   for(let i=0;i<40;i++){

@@ -92,3 +92,17 @@ button,select,input{accent-color:var(--accent);touch-action:manipulation}
  #stage.playing::before{height:195px;background:radial-gradient(ellipse at 9% 43%,#f8f7edee 0%,#f8f7edcf 32%,transparent 72%)}
  #stage:not(.playing)::before{display:none}
 }
+#cutaway{background:var(--paper);color:var(--ink);border:0;border-top:3px solid var(--ink);border-radius:4px;width:min(465px,94vw);max-height:90dvh;box-sizing:border-box;overflow:auto;padding:14px 18px;overscroll-behavior:contain;font:14px/1.42 var(--type);touch-action:pan-y}
+#cutaway::backdrop{background:#142a2b66}
+#cutaway header{position:static;display:flex;justify-content:space-between;align-items:center;pointer-events:auto}
+#cutaway h2{font:26px var(--display);margin:0}
+#cutaway header button{background:none;color:var(--ink);font-size:23px;min-width:44px}
+#cutaway canvas{display:block;position:static;width:100%;height:auto;max-height:33dvh;object-fit:contain;background:#eceadf;pointer-events:none}
+#cutaway p{margin:10px 0}
+#cutaway .inventory{font-size:12px;color:var(--muted);padding:8px 0;border-block:var(--rule)}
+#cutaway nav{display:flex;gap:5px;flex-wrap:wrap;margin-top:12px}
+#cutaway button{background:var(--ink);color:var(--paper);border:0;min-height:44px;padding:8px 10px;border-radius:3px;font:500 13px var(--type)}
+#cutaway output{display:block;margin:9px 0;color:var(--accent)}
+#cutaway summary{padding:7px 0;cursor:pointer}
+#cutaway section{white-space:pre-line}
+#finds{font-size:13px;line-height:1.5}
