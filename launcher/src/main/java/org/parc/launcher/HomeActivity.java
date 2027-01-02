@@ -41,7 +41,7 @@ import java.util.Set;
 
 public final class HomeActivity extends Activity {
     private static final String BASE="https://anthem-research.github.io/Forum-OS/";
-    private static final String[][] APPS={{"principles","Principles"},{"anatomy","Anatomy"},{"world","World"},{"music","Music"},{"stories","Stories"},{"projects","Projects"},{"workshop","Workshop"},{"code","Code"},{"exchange","Exchange"}};
+    private static final String[][] APPS={{"curriculum","Curriculum"},{"principles","Principles"},{"anatomy","Anatomy"},{"world","World"},{"music","Music"},{"stories","Stories"},{"projects","Projects"},{"workshop","Workshop"},{"code","Code"},{"exchange","Exchange"}};
     private final Handler handler=new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
     private int ink,paper,muted,rule,context=-1; private boolean landscape;
