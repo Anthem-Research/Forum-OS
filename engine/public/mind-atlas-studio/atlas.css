@@ -21,7 +21,7 @@ button,select,input{accent-color:var(--accent);touch-action:manipulation}
  color:var(--accent);box-shadow:inset 0 -2px var(--accent);background:#a2351809
 }
 #stage #camera #locate{background:var(--paper);color:var(--ink);box-shadow:var(--float)}
-#stage #play-action{width:78px;height:78px;min-height:78px;min-width:78px;border-radius:50%;background:var(--ink);color:var(--paper);border:1px solid #fff9;box-shadow:var(--float);font:600 13px var(--type)}
+#stage #play-action{width:84px;height:84px;min-height:84px;min-width:84px;border-radius:50%;background:var(--ink);color:var(--paper);border:1px solid #fff9;box-shadow:var(--float);font:600 13px var(--type)}
 #stage #play-action.ready{background:var(--accent)}
 #stage #joystick{background:#faf7e815;border:1px solid #fffde7b0;box-shadow:inset 0 0 0 6px #17322b0d}
 #stage #joystick-knob{background:#faf8ebed;box-shadow:0 1px 4px #1e373044;border:1px solid #1d333138}
@@ -85,3 +85,11 @@ button,select,input{accent-color:var(--accent);touch-action:manipulation}
  .lab #library{scroll-margin-top:12px}
 }
 @media(max-height:540px){.lab figure{position:relative;top:auto}.lab figure canvas{height:auto}}
+/* Reserve a light margin for the title when a dark coast slides underneath. */
+#stage.playing .brand:before{content:"";position:absolute;pointer-events:none;left:-32px;top:-29px;width:340px;height:125px;background:radial-gradient(ellipse at 20% 34%,#fbf9ecf5 0%,#fbf9eccc 34%,transparent 69%);z-index:-1}
+#stage.playing .brand{position:relative;isolation:isolate}
+#stage.playing :is(.brand h1,#life-count){color:#142826;text-shadow:0 1px 2px #fffcf0}
+@media(max-width:620px){
+ #stage.playing .brand{position:absolute}
+ #stage.playing .brand:before{width:min(330px,95vw);top:-18px;height:103px}
+}
