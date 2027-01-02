@@ -225,17 +225,45 @@ function chooseFacing(home,homes,nodes){
   const near=targets.sort((a,b)=>Math.hypot(a.x-home.x,a.z-home.z)-Math.hypot(b.x-home.x,b.z-home.z))[0];
   return near?Math.round(Math.atan2(near.x-home.x,near.z-home.z)/(Math.PI/2)):seedOf(home.id)%4;
 }
-function houseTemplate(id,env){
+function houseTemplate(id,env,recipe){
+  const q=recipe,paint=q&&root.Patterns.paints[q.paint];
   const rand=B.random(seedOf(id)),m=meshBuilder(), coast=env.coast>.5||env.level===2,
-        w=.87+rand()*.16,d=.76+rand()*.15,base=coast?.13:.045,wallH=.52+rand()*.12,
-        e=w/2+.07,f=d/2+.08,top=base+wallH,ridge=top+.31+rand()*.10,
-        wall=lerp3(palette.wall,[.79,.79,.68],env.exposure*.25),
-        roof=lerp3(palette.roof,[.42,.49,.44],env.level>=4?.65:rand()*.23);
+        w=q?.87+q.width*.002:.87+rand()*.16,d=.76+rand()*.15,base=coast?.13:.045,wallH=q?.49+q.height*.0021:.52+rand()*.12,
+        e=w/2+.07,f=d/2+.08,top=base+wallH,ridge=top+(q?q.form===2?.055:.20+q.pitch*.003:.31+rand()*.10),
+        wall=paint?.[1]||lerp3(palette.wall,[.79,.79,.68],env.exposure*.25),
+        roof=paint?.[2]||lerp3(palette.roof,[.42,.49,.44],env.level>=4?.65:rand()*.23);
   if(coast){for(let i of [-1,1])for(let j of [-1,1])m.box(i*(w/2-.07),0,j*(d/2-.07),.09,base,.09,palette.timber);}
   else m.box(0,0,0,w+.07,base,d+.07,palette.stone);
   m.box(0,base,0,w,wallH,d,wall);
   // Gables, overhanging roof, panel seams and ridge cap.
   const a=[-e,top,-f],b=[e,top,-f],c=[-e,top,f],g=[e,top,f],r=[-e,ridge,0],s=[e,ridge,0];
+  if(q?.form===2){
+    m.box(0,top,0,e*2,.055,f*2,roof);
+    const curb=.04+q.pitch*.001;
+    for(const sign of [-1,1]){
+      m.box(sign*(e-.025),ridge,0,.05,curb,2*f,wall);
+      m.box(0,ridge,sign*(f-.025),2*e,curb,.05,wall);
+    }
+    if(q.detail>34){
+      m.box(-.17,ridge,-.12,.53,.23,.42,wall);
+      m.box(-.17,ridge+.23,-.12,.58,.038,.47,roof);
+      for(let j=0;j<3;j++)m.box(-.32+j*.15,ridge+.045,.097,.112,.15,.02,paint[3]);
+    }
+  }else if(q?.form===1){
+    const span=e*(.23+q.width*.003),u=[-span,ridge,0],v=[span,ridge,0];
+    m.quad(a,u,v,b,scale(roof,.85));m.quad(u,c,g,v,roof);
+    m.tri(a,c,u,scale(roof,.77));m.tri(b,v,g,scale(roof,.93));
+    m.box(0,ridge,0,span*2+.04,.023,.04,roof);
+    for(const sign of [-1,1]){
+      m.line([sign*span,ridge+.01,0],[sign*e,top+.01,f]);
+      m.line([sign*span,ridge+.01,0],[sign*e,top+.01,-f]);
+      for(let j=1;j<=6;j++){
+        const t=j/6,x=mix(span,e,t),y=mix(ridge,top,t)+.008;
+        m.line([-x,y,sign*t*f],[x,y,sign*t*f]);
+        m.line([sign*x,y,-t*f],[sign*x,y,t*f]);
+      }
+    }
+  }else{
   m.quad(a,r,s,b,scale(roof,.92));m.quad(r,c,g,s,roof);
   const gableY=top+(ridge-top)*(1-d/(2*f))-.008;
   for(let sign of [-1,1]){
@@ -244,7 +272,23 @@ function houseTemplate(id,env){
   }
   for(let side of [-1,1])for(let row=1;row<=5;row++){let zz=side*row*f/5,yy=ridge-(ridge-top)*row/5;m.line([-e,yy+.011,zz],[e,yy+.011,zz]);for(let tile=0;tile<8;tile++){let x=-e+(tile+.5*(row%2))*2*e/8;if(x>=e-.01)continue;let z0=zz-side*f/5,y0=ridge-(ridge-top)*Math.abs(z0)/f;m.line([x,yy+.012,zz],[x,y0+.012,z0]);}}
   m.box(0,ridge-.005,0,w+.16,.025,.042,scale(roof,.87));
-  const front=d/2+.008, wood=palette.timber, glass=[.24,.40,.42],shutter=coast?[.30,.48,.47]:[.49,.43,.29];
+  }
+  if(q){
+    for(const sign of [-1,1]){
+      m.box(0,top-.024,sign*f,2*e,.026,.026,scale(roof,.63));
+      if(q.paint===3)for(let j=1;j<9;j++)m.line([sign*(w/2+.003),base+wallH*j/9,-d/2],[sign*(w/2+.003),base+wallH*j/9,d/2]);
+    }
+    if(q.detail>58){
+      const x=-w*.31;
+      m.box(x,base+.14,d/2+.067,.26,.07,.12,paint[3]);
+      for(let j=0;j<5;j++)m.box(x-.092+j*.046,base+.21,d/2+.08,.042,.034+rand()*.046,.075,j%2?[.36,.49,.19]:[.54,.59,.24]);
+    }
+    if(q.detail>78){
+      m.box(0,base+.40,d/2+.10,.31,.036,.21,paint[3]);
+      for(const i of [-1,1])m.box(i*.135,base,d/2+.18,.025,.41,.025,palette.timber);
+    }
+  }
+  const front=d/2+.008, wood=palette.timber, glass=[.24,.40,.42],shutter=paint?paint[3]:coast?[.30,.48,.47]:[.49,.43,.29];
   m.box(0,base,front,.21,.36,.027,wood);m.box(.061,base+.16,front+.02,.019,.024,.016,[.83,.73,.45]);
   for(let x of [-w*.30,w*.30]){
     m.box(x,base+.22,front,.16,.15,.025,glass);m.box(x,base+.21,front+.015,.19,.023,.026,wood);
@@ -252,17 +296,17 @@ function houseTemplate(id,env){
   }
   for(let x of [-w/2+.025,w/2-.025])m.box(x,base,front,.027,wallH,.026,coast?palette.mortar:wood);
   for(let k of [-1,1]){let x=k*(w/2+.012);m.box(x,base+.24,0,.026,.18,.19,glass);m.box(x,base+.22,0,.035,.027,.22,wood);m.line([x+k*.017,base+.33,-.09],[x+k*.017,base+.33,.09]);}
-  if(coast){m.box(0,base+.41,front+.065,.34,.055,.15,roof);for(let i=0;i<4;i++)m.line([-.15+i*.10,base+.462,front-.016],[-.15+i*.10,base+.462,front+.139]);}
+  if(coast&&!(q?.detail>78)){m.box(0,base+.41,front+.065,.34,.055,.15,roof);for(let i=0;i<4;i++)m.line([-.15+i*.10,base+.462,front-.016],[-.15+i*.10,base+.462,front+.139]);}
   else for(let j=0;j<4;j++)m.line([-w*.46,base+.09+j*.12,front+.019],[w*.46,base+.09+j*.12,front+.019]);
   m.box(0,0,d/2+.095,.32,Math.min(base,.08),.15,palette.stone);
-  if(rand()>.38){m.box(w*.24,top+.10,-d*.15,.11,.31,.11,palette.mortar);m.box(w*.24,top+.39,-d*.15,.15,.035,.15,wood);}
+  if(q?q.detail>27&&q.form!==2:rand()>.38){m.box(w*.24,top+.10,-d*.15,.11,q?.47:.31,.11,palette.mortar);m.box(w*.24,top+(q?.57:.39),-d*.15,.15,.035,.15,wood);}
   return m.out();
 }
 function buildings(T,h,homes,nodes,flat){
   const instances=[];
   for(let home of homes){
     if(!flat(home.x,home.z,.65))continue;
-    const env=environment(T,h,home.x,home.z,nodes),mesh=houseTemplate(home.id,env);
+    const env=environment(T,h,home.x,home.z,nodes),mesh=houseTemplate(home.recipe?.seed??home.id,env,home.recipe);
     instances.push(instance(mesh,home.x,T.height(T.sample(h,home.x,home.z)),home.z,1,(Number.isFinite(home.facing)?Math.round(home.facing):seedOf(home.id)%4)*Math.PI/2));
   }
   return combine(instances);

@@ -27,10 +27,11 @@ function create(bridge,life,saved){
    let out=Object.fromEntries(ids.map(k=>[k,[]])),trees=bridge.trees().filter(t=>T.sample(h(),t[0],t[1])>=2),nodes=life.nodes.filter(n=>ground(n)),grid=1.5;
    for(let z=-18;z<=18;z+=grid)for(let x=-18;x<=18;x+=grid){let q={x,z},v=level(q),forest=0,flowers=0,water=0;
      if(v>=1){for(let t of trees){let d=(t[0]-x)**2+(t[1]-z)**2;if(d<9)forest++;}
-      for(let n of nodes){let d=dist(n,q);if(n.kind==="berries"&&d<4)flowers=Math.max(flowers,1-d/4);if(n.kind==="spring"&&d<7)water=Math.max(water,1-d/7);}
+      for(let n of nodes){let d=dist(n,q);if(n.kind==="berries"&&d<4)flowers=Math.max(flowers,(1-d/4)*Math.min(1,(n.stock??12)/5));if(n.kind==="spring"&&d<7)water=Math.max(water,1-d/7);}
      }
      const score=(kind,value)=>{if(value>0)out[kind].push({...q,score:value});};
      if(v>=2&&life.zones?.at(x,z)==="nature"){score("butterfly",6);score("hare",4);score("deer",3);}
+     if(v>=2&&flowers>0){score("hare",flowers*2);score("deer",flowers*(forest?3:.5));}
      if(v>=2){score("hare",forest>=1&&forest<8?1.1+water:.27+flowers);score("deer",forest>=2?1+water*.9:water*.25);score("butterfly",flowers>.15?1.7+flowers:forest>=1?.27: .11);}
      if(v<1){score("fish",v>-.65?1.8:.33);score("gull",v>-.9?1.25:.32);score("seal",v>.05?1.2:.18);}
      else if(shore(q)){score("gull",1.6);score("seal",1.6);}

@@ -156,5 +156,22 @@ try{
   await frames(3);
   await writeFile('artifacts/island-village.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:93})).data,'base64'));
   assert.deepEqual(errors,[]);
+  await send('Page.navigate',{url:new URL('lab.html',url).href});
+  for(let i=0;i<40;i++){
+    await pause(150);
+    if(await evaluate("!!document.querySelector('#forms button')").catch(()=>false))break;
+  }
+  await frames(2);
+  await writeFile('artifacts/island-lab.jpg',Buffer.from((await send('Page.captureScreenshot',{format:'jpeg',quality:92})).data,'base64'));
+  assert.equal(await evaluate(`(()=>{
+    document.querySelector('#new').click();
+    document.querySelector('#forms button:last-child').click();
+    document.querySelector('#name').value='Lagoon';
+    document.querySelector('#save').click();
+    return Patterns.read().homes[0].form;
+  })()`),2);
+  await frames(2);await open();await frames(3);
+  assert.equal(await evaluate("Patterns.choose({x:2,z:3},0,{},{}).name"),'Lagoon');
+  assert.deepEqual(errors,[]);
   console.log('PASS Classic: portrait touch, release, save, time selection and landscape Journal.');
 }finally{ws?.close();chrome.kill();server.close();await pause(300);await rm(profile,{recursive:true,force:true}).catch(()=>{});}

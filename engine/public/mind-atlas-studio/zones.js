@@ -73,7 +73,9 @@ function create(life,bridge,saved,room,settle){
   if(r.type==="nature"){r.note="Protected habitat · nearby crops grow 35% faster";return;}
   let growing=0;
   for(const t of forest)if(t[2]<.85&&inside(r,{x:t[0],z:t[1]})&&T.sample(bridge.heights(),t[0],t[1])>=2){
-   t[2]=Math.min(.85,t[2]+(life.adventure?.weather.rain?.16:.08));growing++;
+   const shade=forest.filter(u=>u!==t&&u[2]>.7&&Math.hypot(u[0]-t[0],u[1]-t[1])<1.75).length;
+   const moisture=root.WorldDesign?.environment(T,bridge.heights(),t[0],t[1],life.nodes).moisture??.5;
+   t[2]=Math.min(.85,t[2]+(life.adventure?.weather.rain?.16:.08)*(.7+.6*moisture)/(1+shade*.27));growing++;
   }
   if(growing)bridge.forestChanged?.();
   r.note=growing?growing+" saplings · rain doubles growth":"Mature woodland";
@@ -82,7 +84,18 @@ function create(life,bridge,saved,room,settle){
    const p={x:q.x+(T.hash(q.x,q.z)-.5)*.34,z:q.z+(T.hash(q.z+9,q.x)-.5)*.34};
    if(!live(p)||life.works.blocked(p.x,p.z,.36)||life.houses.some(b=>dist(b,p)<1.25)||life.nodes.some(n=>dist(n,p)<.85)||plans.some(n=>dist(n,p)<1.5)||forest.some(t=>Math.hypot(t[0]-p.x,t[1]-p.z)<.94)||life.adventure?.station&&dist(life.adventure.station,p)<1.5)continue;
    if(root.WorldDesign&&!root.WorldDesign.treeSite(T,bridge.heights(),p.x,p.z))continue;
-   forest.push([p.x,p.z,.33+T.hash(p.x,27)*.18,T.hash(p.z,15)]);
+   const tree=[p.x,p.z,.33+T.hash(p.x,27)*.18,T.hash(p.z,15)];
+   const library=bridge.nursery?.()||[];
+   if(library.length&&T.hash(p.x,p.z+44)<.52){
+    const env=root.WorldDesign.environment(T,bridge.heights(),p.x,p.z,life.nodes);
+    const form=root.WorldDesign.treeForm(env,tree[3]);
+    const best=library.filter(q=>q.params.form===form),pool=best.length?best:library;
+    tree.push(pool[Math.floor(T.hash(p.x+81,p.z)*pool.length)].id);
+   }else{
+    const parent=forest.find(t=>!t[4]&&t[2]>.75&&Math.hypot(t[0]-p.x,t[1]-p.z)<2.2);
+    if(parent)tree[3]=parent[3]*.83+tree[3]*.17;
+   }
+   forest.push(tree);
    bridge.forestChanged?.();life.adventure?.refresh();life.mark();r.note="Growing woodland · "+forest.filter(t=>inside(r,{x:t[0],z:t[1]})).length+" trees";break;
   }
  }
@@ -160,6 +173,15 @@ function create(life,bridge,saved,room,settle){
    if(wet.length)candidates=wet;else kind="meadow";
   }
   if(!candidates.length){r.note=kind==="mill"?"Leave open, windy ground for a mill":"Clear trees or flatten a wider patch";return;}
+  if(kind==="home"){
+   // Prefer paths to existing houses and water, with breathing room around each plot.
+   const cost=p=>Math.min(10,...life.houses.map(h=>Math.abs(dist(h,p)-3)))+
+     Math.min(8,...life.nodes.filter(n=>n.kind==="spring").map(n=>dist(n,p)))*.33+
+     (near("craft",p,2)?2:0);
+   candidates.sort((a,b)=>cost(a)-cost(b));
+   const preferred=candidates.slice(0,Math.max(1,Math.ceil(candidates.length/3)));
+   if(life.agents.some(a=>life.search(a,preferred)))candidates=preferred;
+  }
   let site;
   for(const a of life.agents){site=life.search(a,candidates)?.target;if(site)break;}
   if(!site){r.note="Connect a path to the village";return;}

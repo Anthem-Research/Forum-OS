@@ -122,11 +122,13 @@ if(s.kind==="mill"&&life.works.active(s)){
 function scenery(life,h,editing=false){let m=meshBuilder(),designInk=null;
 if(D){
   const ink=[];
-  for(const b of life.houses){
-   const home=D.buildings(T,h,[b],life.nodes,(x,z,r)=>life.flat(x,z,r));
+  const stats=life.strategy?.status?.()||{};
+  for(const [i,b] of life.houses.entries()){
+   const recipe=root.Patterns?.choose(b,i,D.environment(T,h,b.x,b.z,life.nodes),stats);
+   const home=D.buildings(T,h,[{...b,recipe}],life.nodes,(x,z,r)=>life.flat(x,z,r));
    const tiles=[[.68,.30,.18],[.30,.40,.43],[.54,.30,.21],[.68,.41,.24],[.37,.48,.46]];
    const tint=tiles[Math.floor(T.hash(b.x,b.z+5)*tiles.length)];
-   for(let i=0;i<home.c.length;i+=3){
+   if(!recipe)for(let i=0;i<home.c.length;i+=3){
     const c=home.c;
     if(c[i]>.54&&c[i]<.81&&c[i+1]<.57&&c[i+2]<.49){
      const weight=.88+.15*c[i];for(let j=0;j<3;j++)c[i+j]=weight*tint[j];
@@ -157,10 +159,10 @@ for(const b of life.houses){
   }
   box(u,v+r,w,.03,.03,2*d+.04,wood);
  }
- if(family===1||b.trade==="school"){
+ if(!root.Patterns&&(family===1||b.trade==="school")){
   box(0,.69+rise,.25,.34,.26,.31,lime);gable(0,.95+rise,.26,.21,.22,slate);
   box(0,.74+rise,.413,.16,.16,.02,glass);box(0,.74+rise,.428,.017,.16,.01,lime);
- }else if(family===2){
+ }else if(!root.Patterns&&family===2){
   box(-.29,.65+rise,-.15,.15,.63,.15,brick);box(-.29,1.25+rise,-.15,.2,.06,.2,wood);
  }else if(family===3){
   for(const side of [-1,1]){box(.55*side,.07,.24,.15,.19,.42,wood);box(.55*side,.26,.24,.14,.07,.38,[.36,.51,.22]);}

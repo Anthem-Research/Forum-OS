@@ -8,11 +8,12 @@ function load(){try{let s=JSON.parse(localStorage.getItem(key)||"null");if(s&&T.
 if(S)speciesRegistry=S.merge(s.species,localSpecies());loadedHome={h:Array.from(s.h),trees:trees.map(t=>t.slice()),species:S?S.used(trees,speciesRegistry):[],life:savedLife};return true;}}catch(e){}return false;}
 function grove(){trees=[];for(let i=0;i<420;i++){let x=(T.hash(i,seed)*2-1)*15,z=(T.hash(i,seed+19)*2-1)*13,v=T.sample(heights,x,z);if(v<2.15||v>6.7||T.hash(i,33)<.31)continue;let cluster=Math.sin(x*.43+z*.18)+Math.cos(z*.5-x*.24);if(cluster<-.15)continue;if(trees.some(p=>Math.hypot(p[0]-x,p[1]-z)<.8))continue;trees.push([x,z,.68+T.hash(i,88)*.63,T.hash(i,22)]);}}
 if(!load()){grove();if(S)speciesRegistry=S.merge([],localSpecies());}
-const lifeBridge={forestChanged:()=>{forestDirty=true;},heights:()=>heights,trees:()=>trees};
+function nursery(){return globalThis.Patterns?.trees(localSpecies())||[];}
+const lifeBridge={nursery,forestChanged:()=>{forestDirty=true;},heights:()=>heights,trees:()=>trees};
 atlas=E.create(rawAtlas);life=globalThis.IslandLife.create(lifeBridge,savedLife);homeSave=packWorld();
 function packWorld(){return {h:Array.from(heights,x=>Math.round(x*10000)/10000),trees:trees.map(t=>t.slice()),species:S?S.used(trees,speciesRegistry):[],life:life.serialize()};}
 let homeSimulation=null;
-function startHomeSimulation(){if(!globalThis.IslandStrategy)return;const h=new Float32Array(homeSave.h),forest=homeSave.trees;homeSimulation=globalThis.IslandLife.create({heights:()=>h,trees:()=>forest},homeSave.life);}
+function startHomeSimulation(){if(!globalThis.IslandStrategy)return;const h=new Float32Array(homeSave.h),forest=homeSave.trees;homeSimulation=globalThis.IslandLife.create({nursery,heights:()=>h,trees:()=>forest},homeSave.life);}
 function homeStrategy(){return (atlas.active===E.HOME?life:homeSimulation)?.strategy;}
 function foreignSettlement(id){const strategy=homeStrategy(),owner=strategy?.owner(id);if(!owner)return null;let info=strategy.status().neighbours[owner];return {name:globalThis.IslandStrategy.factions[owner].name,population:id==="tidewater"?Math.min(4,info.population):info.population};}
 function lifeOptions(){let d=E.byId(atlas.active);return d?{expedition:true,landing:atlas.world(d.id).landing,settlement:foreignSettlement(d.id)}:{};}
@@ -181,6 +182,8 @@ function zoneWhy(){
  const types=globalThis.IslandZones.types;
  zoneNotice=zoneNotice?"":types[zoneType]?.[2]||"";zoneInfo();
 }
+$("open-lab").onclick=()=>{endStroke();save();location.href="lab.html";};
+window.addEventListener("pageshow",e=>{if(e.persisted){globalThis.Patterns?.reload();refreshSpecies();lifeDirty=true;}});
 $("zone-why").onclick=zoneWhy;
 $("zone-toggle").onclick=()=>tool==="zone"?setTool("walk"):zonesMode(zoneType);
 $("zones-tab").onclick=()=>zonesMode(zoneType);
@@ -657,6 +660,6 @@ function flushIsland(){helm=null;
   clearTimeout(saveTimer);saveTimer=0;save();
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushIsland();else refreshSpecies();});
-window.addEventListener("storage",e=>{if(S&&e.key===S.KEY)refreshSpecies();});
+window.addEventListener("storage",e=>{if(S&&e.key===S.KEY)refreshSpecies();if(globalThis.Patterns&&e.key===Patterns.key){Patterns.reload();lifeDirty=true;}});
 window.addEventListener("pagehide",flushIsland);updateLocationUI();if(passage&&atlas.canDepart(passage.id)&&voyageAllowed(passage.id)&&atlas.depart(passage.id))startPassage(passage.id,passage);else passage=null;save();raf=requestAnimationFrame(frame);
 })();
